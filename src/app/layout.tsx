@@ -44,8 +44,15 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
-        {/* The app uses full navigations for local profiles. Paint the stored
-            palette before hydration to avoid a white flash between cards. */}
+        <link rel="manifest" href="/manifest.json" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="192x192" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="关系安那其" />
+      </head>
+      <body className="antialiased">
+        {/* Apply the palette before the first visible node. Keeping the script
+            out of head lets hosting providers add whitespace there safely. */}
         <script dangerouslySetInnerHTML={{ __html: `
           try {
             const look = new URLSearchParams(location.search).get('look');
@@ -57,13 +64,6 @@ export default function RootLayout({
             document.documentElement.classList.add(edition === 'night' ? 'dark' : 'light');
           } catch {}
         ` }} />
-        <link rel="manifest" href="/manifest.json" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="192x192" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="关系安那其" />
-      </head>
-      <body className={`antialiased`}>
         <svg aria-hidden="true" width="0" height="0" className="absolute pointer-events-none">
           <defs>
             <filter id="dry-ink" x="-15%" y="-15%" width="130%" height="130%" colorInterpolationFilters="sRGB">
