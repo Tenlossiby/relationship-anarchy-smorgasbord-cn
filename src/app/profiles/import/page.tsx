@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { detailRoute } from '@/lib/privateRoutes';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Upload, Clipboard, FileText, Check } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
@@ -10,20 +10,24 @@ import { parseLegacyExpoExport, parseLegacyV1Export } from '@/lib/legacyMigratio
 import { BottomNav } from '@/components/BottomNav';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
-import { useSessionState } from '@/hooks/useSessionState';
 
 export default function ImportProfilePage() {
-  const router = useRouter();
   const { importProfile, importLegacyProfile } = useApp();
   const { t, perspective } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [importDraft, setImportDraft, clearImportDraft] = useSessionState<{
+  // File contents and pending confirmations belong only to this visit.
+  const generation = useRef(0);
+  useEffect(() => {
+    sessionStorage.removeItem('ra_import_profile_draft');
+  }, []);
+
+  const [importDraft, setImportDraft] = useState<{
     importMode: 'clipboard' | 'file';
     clipboardText: string;
     legacyAuthor: string;
     legacySubject: string;
-  }>('ra_import_profile_draft', {
+  }>({
     importMode: 'clipboard',
     clipboardText: '',
     legacyAuthor: '',
@@ -37,16 +41,46 @@ export default function ImportProfilePage() {
   const [legacyText, setLegacyText] = useState<string | null>(null);
   const [legacyPreview, setLegacyPreview] = useState<{ sourceProfileId: string; itemCount: number } | null>(null);
 
+  const invalidatePreview = () => {
+    generation.current += 1;
+    setPreview(null);
+    setPendingImportText(null);
+    setLegacyText(null);
+    setLegacyPreview(null);
+    setImportStatus('idle');
+    setErrorMessage('');
+    return generation.current;
+  };
+
+  const replaceInput = (importMode: 'clipboard' | 'file', clipboardText = '') => {
+    setImportDraft({ importMode, clipboardText, legacyAuthor: '', legacySubject: '' });
+    return invalidatePreview();
+  };
+
   const handlePasteFromClipboard = async () => {
+    const request = replaceInput('clipboard');
     try {
       const text = await navigator.clipboard.readText();
-      setImportDraft(current => ({ ...current, clipboardText: text }));
+      if (generation.current === request) replaceInput('clipboard', text);
     } catch {
+      if (generation.current !== request) return;
+      setImportStatus('error');
       setErrorMessage(t('无法读取剪贴板，请手动粘贴'));
     }
   };
 
   const handleImportFromText = () => {
+    invalidatePreview();
+    try {
+      generatePreview();
+    } catch {
+      invalidatePreview();
+      setErrorMessage(t('无法解析档案，请检查格式是否正确'));
+      setImportStatus('error');
+    }
+  };
+
+  const generatePreview = () => {
     if (!clipboardText.trim()) {
       setErrorMessage(t('请粘贴档案内容'));
       setImportStatus('error');
@@ -86,13 +120,21 @@ export default function ImportProfilePage() {
   };
 
   const handleConfirmImport = () => {
-    if (!pendingImportText) return;
-    const profile = importProfile(pendingImportText);
+    if (!pendingImportText || pendingImportText !== clipboardText) return;
+    let profile;
+    try {
+      profile = importProfile(pendingImportText);
+    } catch {
+      invalidatePreview();
+      setErrorMessage(t('这份档案可能已导入过，或无法写入本地存储。'));
+      setImportStatus('error');
+      return;
+    }
     if (profile) {
-      clearImportDraft();
+      replaceInput('clipboard');
       setImportStatus('success');
       setTimeout(() => {
-        router.push(`/profiles/${profile.id}`);
+        window.location.assign(detailRoute(profile.id));
       }, 1000);
     } else {
       setErrorMessage(t('这份档案可能已导入过，或无法写入本地存储。'));
@@ -110,22 +152,35 @@ export default function ImportProfilePage() {
   };
 
   const handleConfirmLegacyImport = () => {
-    if (!legacyText || !legacyPreview) return;
-    const profile = importLegacyProfile(legacyText, legacyAuthor, legacySubject);
-    if (profile) { clearImportDraft(); setImportStatus('success'); setTimeout(() => router.push(`/profiles/${profile.id}`), 500); }
-    else { setErrorMessage(t('旧档案无法读取，请保留原文件并检查格式。')); setImportStatus('error'); }
+    if (!legacyText || legacyText !== clipboardText || !legacyPreview) return;
+    try {
+      const profile = importLegacyProfile(legacyText, legacyAuthor, legacySubject);
+      if (profile) {
+        replaceInput('clipboard');
+        setImportStatus('success');
+        setTimeout(() => window.location.assign(detailRoute(profile.id)), 500);
+        return;
+      }
+    } catch {
+      invalidatePreview();
+    }
+    setErrorMessage(t('旧档案无法读取，请保留原文件并检查格式。'));
+    setImportStatus('error');
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    const request = replaceInput('file');
     if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const text = event.target?.result as string;
-      setImportDraft(current => ({ ...current, clipboardText: text, importMode: 'clipboard' }));
-    };
-    reader.readAsText(file);
+    try {
+      const text = await file.text();
+      if (request === generation.current) replaceInput('clipboard', text);
+    } catch {
+      if (request !== generation.current) return;
+      setImportStatus('error');
+      setErrorMessage(t('无法解析档案，请检查格式是否正确'));
+    }
   };
 
   return (
@@ -133,7 +188,7 @@ export default function ImportProfilePage() {
       {/* Header */}
       <header className="sticky top-0 z-40 bg-[#F5F1EB]/90 backdrop-blur-lg border-b border-[#D9D4CC]">
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center gap-4">
-          <Link href="/profiles" className="p-1 text-[#6B6B6B] hover:text-[#4A4A4A]">
+          <Link aria-label={t('我的档案')} href="/profiles" className="p-1 text-[#6B6B6B] hover:text-[#4A4A4A]">
             <ArrowLeft className="w-6 h-6" />
           </Link>
           <h1 className="text-lg font-bold text-[#4A4A4A]">{t('导入档案')}</h1>
@@ -145,11 +200,12 @@ export default function ImportProfilePage() {
         {/* Mode Tabs */}
         <div className="flex gap-2 mb-6">
           <button
-            onClick={() => setImportDraft(current => ({ ...current, importMode: 'clipboard' }))}
+            aria-pressed={importMode === 'clipboard'}
+            onClick={() => replaceInput('clipboard')}
             className={cn(
               'flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-medium transition-colors',
               importMode === 'clipboard'
-                ? 'bg-[#7A9B76] text-white'
+                ? 'bg-[#52704E] text-white'
                 : 'bg-white text-[#4A4A4A] border border-[#D9D4CC]'
             )}
           >
@@ -157,11 +213,12 @@ export default function ImportProfilePage() {
             <span>{t('从剪贴板')}</span>
           </button>
           <button
-            onClick={() => setImportDraft(current => ({ ...current, importMode: 'file' }))}
+            aria-pressed={importMode === 'file'}
+            onClick={() => replaceInput('file')}
             className={cn(
               'flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-medium transition-colors',
               importMode === 'file'
-                ? 'bg-[#7A9B76] text-white'
+                ? 'bg-[#52704E] text-white'
                 : 'bg-white text-[#4A4A4A] border border-[#D9D4CC]'
             )}
           >
@@ -184,9 +241,10 @@ export default function ImportProfilePage() {
             {/* Text Area */}
             <textarea
               value={clipboardText}
-              onChange={(e) => setImportDraft(current => ({ ...current, clipboardText: e.target.value }))}
+              aria-label={t('粘贴剪贴板内容')}
+              onChange={(e) => replaceInput('clipboard', e.target.value)}
               placeholder={t('粘贴档案口令...\n\n格式示例：\n---RAS_DATA_START---\neyJwYXJ0bmVyTmFtZSI6Iu...\n---RAS_DATA_END---')}
-              className="w-full h-64 px-4 py-3 bg-white rounded-xl border border-[#D9D4CC] focus:border-[#7A9B76] focus:outline-none transition-colors resize-none text-sm"
+              className="w-full h-64 px-4 py-3 bg-card text-card-foreground placeholder:text-[#686868] dark:placeholder:text-[#C5BEB3] rounded-xl border border-[#777777] dark:border-[#AAAAAA] focus:border-[#7A9B76] focus:outline-primary transition-colors resize-none text-sm"
             />
 
             {/* Import Button */}
@@ -196,7 +254,7 @@ export default function ImportProfilePage() {
               className={cn(
                 'w-full py-4 rounded-2xl font-medium text-white transition-all',
                 clipboardText.trim()
-                  ? 'bg-[#7A9B76] hover:bg-[#5A7B56]'
+                  ? 'bg-[#52704E] hover:bg-[#435F40]'
                   : 'bg-[#C5BEB3] cursor-not-allowed'
               )}
             >
@@ -216,6 +274,7 @@ export default function ImportProfilePage() {
             </button>
             <input
               ref={fileInputRef}
+              onClick={() => replaceInput('file')}
               type="file"
               accept=".txt"
               onChange={handleFileUpload}
@@ -253,8 +312,8 @@ export default function ImportProfilePage() {
             <li>• {t('Base64 只是编码，不是加密；导入前请确认内容来源和隐私边界')}</li>
           </ul>
         </div>
-        {preview && <div className="mt-4 p-4 bg-white rounded-xl border border-[#7A9B76]/30 text-sm text-[#4A4A4A] space-y-3"><p className="font-medium">{t('导入预览')}：{preview.title}</p><p className="mt-1">{t('填写视角')}：{preview.direction}</p><p className="mt-1">{t('包含备注')}：{preview.includesNotes ? t('是') : t('否')}</p><button onClick={handleConfirmImport} className="w-full py-3 rounded-xl bg-[#7A9B76] text-white font-medium">{t('确认并写入只读档案')}</button></div>}
-        {legacyText && <div className="mt-4 p-4 bg-white rounded-xl border border-[#D4A84B]/40 text-sm text-[#4A4A4A] space-y-3"><p className="font-medium">{t('这份旧档案需要你确认填写视角')}</p><p>{t('旧文件没有完整记录这层信息，请手动补上：')}</p><input value={legacyAuthor} onChange={event => { setImportDraft(current => ({ ...current, legacyAuthor: event.target.value })); setLegacyPreview(null); }} placeholder={t('谁填写了这份档案？')} className="w-full px-3 py-2 rounded-lg border border-[#D9D4CC]" /><input value={legacySubject} onChange={event => { setImportDraft(current => ({ ...current, legacySubject: event.target.value })); setLegacyPreview(null); }} placeholder={t('填写的是与谁的关系？')} className="w-full px-3 py-2 rounded-lg border border-[#D9D4CC]" /><button onClick={handleLegacyPreview} className="w-full py-3 rounded-xl bg-[#D4A84B] text-white font-medium">{t('查看旧档案预览')}</button>{legacyPreview && <div className="space-y-2 rounded-lg bg-[#F5F1EB] p-3"><p>{t('来源档案')}：{legacyPreview.sourceProfileId}</p><p>{t('发现条目')}：{legacyPreview.itemCount} {t('条')}</p><button onClick={handleConfirmLegacyImport} className="w-full py-3 rounded-xl bg-[#7A9B76] text-white font-medium">{t('确认并导入只读档案')}</button></div>}</div>}
+        {preview && <div className="mt-4 p-4 bg-white rounded-xl border border-[#7A9B76]/30 text-sm text-[#4A4A4A] space-y-3"><p className="font-medium">{t('导入预览')}：{preview.title}</p><p className="mt-1">{t('填写视角')}：{preview.direction}</p><p className="mt-1">{t('包含备注')}：{preview.includesNotes ? t('是') : t('否')}</p><button onClick={handleConfirmImport} className="w-full py-3 rounded-xl bg-[#52704E] text-white font-medium">{t('确认并写入只读档案')}</button></div>}
+        {legacyText && <div className="mt-4 p-4 bg-white rounded-xl border border-[#D4A84B]/40 text-sm text-[#4A4A4A] space-y-3"><p className="font-medium">{t('这份旧档案需要你确认填写视角')}</p><p>{t('旧文件没有完整记录这层信息，请手动补上：')}</p><input value={legacyAuthor} onChange={event => { setImportDraft(current => ({ ...current, legacyAuthor: event.target.value })); setLegacyPreview(null); }} placeholder={t('谁填写了这份档案？')} className="w-full px-3 py-2 rounded-lg border border-[#D9D4CC]" /><input value={legacySubject} onChange={event => { setImportDraft(current => ({ ...current, legacySubject: event.target.value })); setLegacyPreview(null); }} placeholder={t('填写的是与谁的关系？')} className="w-full px-3 py-2 rounded-lg border border-[#D9D4CC]" /><button onClick={handleLegacyPreview} className="w-full py-3 rounded-xl bg-[#D4A84B] text-[#252525] font-medium">{t('查看旧档案预览')}</button>{legacyPreview && <div className="space-y-2 rounded-lg bg-[#F5F1EB] p-3"><p>{t('来源档案')}：{legacyPreview.sourceProfileId}</p><p>{t('发现条目')}：{legacyPreview.itemCount} {t('条')}</p><button onClick={handleConfirmLegacyImport} className="w-full py-3 rounded-xl bg-[#52704E] text-white font-medium">{t('确认并导入只读档案')}</button></div>}</div>}
       </main>
 
       <BottomNav />

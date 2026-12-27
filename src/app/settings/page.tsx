@@ -40,9 +40,10 @@ export default function SettingsPage() {
   };
 
   const handleDownloadRecovery = () => {
-    if (!recoveryData) return;
+    const currentRecovery = window.localStorage.getItem(RECOVERY_KEY);
+    if (!currentRecovery) return;
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([recoveryData], { type: 'application/json;charset=utf-8' }));
+    link.href = URL.createObjectURL(new Blob([currentRecovery], { type: 'application/json;charset=utf-8' }));
     link.download = `${t('关系档案恢复数据')}.json`;
     link.click();
     URL.revokeObjectURL(link.href);

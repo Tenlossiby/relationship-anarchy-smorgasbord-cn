@@ -1,6 +1,7 @@
 'use client';
 
-import { useRouter, useParams } from 'next/navigation';
+import { useLocalParams } from '@/hooks/useLocalParams';
+import { detailRoute, exploreRoute, localRoute } from '@/lib/privateRoutes';
 import Link from 'next/link';
 import { ArrowLeft, Download, Share2, Play } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
@@ -12,11 +13,10 @@ import { getAnswerStatuses, isAnswerEffective } from '@/lib/domain';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function ProfileDetailPage() {
-  const router = useRouter();
-  const params = useParams();
+  const searchParams = useLocalParams();
   const { profiles, createProfileCopy } = useApp();
   const { t, tc, perspective, relation, locale } = useLanguage();
-  const profileId = params.id as string;
+  const profileId = searchParams.get('id') || '';
 
   const profile = profiles.find(p => p.id === profileId);
   const totalCards = getTotalCards();
@@ -64,7 +64,7 @@ export default function ProfileDetailPage() {
   const handleCreateCopy = () => {
     if (!profile) return;
     const copy = createProfileCopy(profile);
-    router.push(`/profiles/${copy.id}`);
+    window.location.assign(detailRoute(copy.id));
   };
 
   // 获取已填写的所有答案
@@ -107,7 +107,7 @@ export default function ProfileDetailPage() {
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link
-              href={`/profiles?highlight=${profileId}`}
+              aria-label={t('我的档案')} href={localRoute('/profiles', { highlight: profileId })}
               className="p-1 text-[#6B6B6B] hover:text-[#4A4A4A]"
             >
               <ArrowLeft className="w-6 h-6" />
@@ -176,7 +176,7 @@ export default function ProfileDetailPage() {
             <span>{t('分享口令')}</span>
           </button>
         </div>
-        {!profile.permissions.editable && <button onClick={handleCreateCopy} className="w-full mb-6 py-3 bg-[#7A9B76] text-white rounded-xl font-medium">{t('基于此档案创建可编辑副本')}</button>}
+        {!profile.permissions.editable && <button onClick={handleCreateCopy} className="w-full mb-6 py-3 bg-[#52704E] text-white rounded-xl font-medium">{t('基于此档案创建可编辑副本')}</button>}
 
         {/* Completed Answers Comparison */}
         {completedAnswers.length > 0 ? (
@@ -217,8 +217,8 @@ export default function ProfileDetailPage() {
         {completedCards < totalCards && (
           <div className="mt-6">
             <Link
-              href={firstIncompleteCategory ? `/explore/${profile.id}/${firstIncompleteCategory.id}` : `/explore/${profile.id}`}
-              className="flex items-center justify-center gap-2 w-full py-4 bg-[#7A9B76] text-white rounded-2xl font-medium hover:bg-[#5A7B56] transition-colors"
+              href={firstIncompleteCategory ? exploreRoute(profile.id, firstIncompleteCategory.id) : exploreRoute(profile.id)}
+              className="flex items-center justify-center gap-2 w-full py-4 bg-[#52704E] text-white rounded-2xl font-medium hover:bg-[#5A7B56] transition-colors"
             >
               <Play className="w-5 h-5" />
               <span>{t('继续探索')}</span>

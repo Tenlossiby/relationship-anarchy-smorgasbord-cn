@@ -1,7 +1,8 @@
 'use client';
 
+import { useLocalParams } from '@/hooks/useLocalParams';
+import { exploreRoute, localRoute } from '@/lib/privateRoutes';
 import { Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
@@ -10,21 +11,20 @@ import { useLanguage } from '@/context/LanguageContext';
 import { LocalizedLoading } from '@/components/LocalizedLoading';
 
 function ProfileSelectContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchParams = useLocalParams();
   const { profiles } = useApp();
   const { t, perspective, relation } = useLanguage();
 
   const categories = searchParams.get('categories')?.split(',').filter(Boolean) || [];
   const newProfileHref = categories.length > 0
-    ? `/profiles/new?categories=${categories.join(',')}`
+    ? localRoute('/profiles/new', { categories: categories.join(',') })
     : '/profiles/new';
 
   const handleSelectProfile = (profileId: string) => {
     if (categories.length > 0) {
-      router.push(`/explore/${profileId}?categories=${categories.join(',')}`);
+      window.location.assign(exploreRoute(profileId, undefined, categories.join(',')));
     } else {
-      router.push(`/explore/${profileId}`);
+      window.location.assign(exploreRoute(profileId));
     }
   };
 
@@ -33,7 +33,7 @@ function ProfileSelectContent() {
       {/* Header */}
       <header className="sticky top-0 z-40 bg-[#F5F1EB]/90 backdrop-blur-lg border-b border-[#D9D4CC]">
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center gap-4">
-          <Link href="/profiles" className="p-1 text-[#6B6B6B] hover:text-[#4A4A4A]">
+          <Link aria-label={t('我的档案')} href="/profiles" className="p-1 text-[#6B6B6B] hover:text-[#4A4A4A]">
             <ArrowLeft className="w-6 h-6" />
           </Link>
           <h1 className="text-lg font-bold text-[#4A4A4A]">{t('选择档案')}</h1>
@@ -51,7 +51,7 @@ function ProfileSelectContent() {
             <p className="text-sm text-[#6B6B6B] mb-6">{t('创建你的第一个关系档案')}</p>
             <Link
               href={newProfileHref}
-              className="flex items-center gap-2 px-6 py-3 bg-[#7A9B76] text-white rounded-2xl font-medium hover:bg-[#5A7B56] transition-colors"
+              className="flex items-center gap-2 px-6 py-3 bg-[#52704E] text-white rounded-2xl font-medium hover:bg-[#5A7B56] transition-colors"
             >
               <Plus className="w-5 h-5" />
               <span>{t('创建档案')}</span>
@@ -61,7 +61,7 @@ function ProfileSelectContent() {
           <div className="space-y-5">
             <Link
               href={newProfileHref}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#7A9B76] px-5 py-4 font-medium text-white transition-colors hover:bg-[#5A7B56]"
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#52704E] px-5 py-4 font-medium text-white transition-colors hover:bg-[#5A7B56]"
             >
               <Plus className="h-5 w-5" />
               <span>{t('新建档案并开始探索')}</span>

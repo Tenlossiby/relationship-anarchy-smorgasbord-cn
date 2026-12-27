@@ -1,6 +1,7 @@
 'use client';
 
-import Link from 'next/link';
+import { normalizeRoute } from '@/lib/privateRoutes';
+import { useLocalParams } from '@/hooks/useLocalParams';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Compass, FolderOpen, Info } from 'lucide-react';
@@ -23,6 +24,7 @@ function getTabKey(pathname: string, search = ''): TabKey {
   if (
     pathname === '/' ||
     pathname.startsWith('/explore') ||
+    pathname === '/discussion' ||
     pathname === '/profiles/select' ||
     (pathname === '/profiles/new' && search.includes('categories='))
   ) return 'explore';
@@ -31,6 +33,7 @@ function getTabKey(pathname: string, search = ''): TabKey {
 
 export function BottomNav() {
   const pathname = usePathname();
+  const fragment = useLocalParams().toString();
   const { t } = useLanguage();
   const [destinations, setDestinations] = useState<Record<TabKey, string>>({
     explore: '/',
@@ -41,11 +44,11 @@ export function BottomNav() {
   useEffect(() => {
     const storedDestinations = {} as Record<TabKey, string>;
     for (const item of navItems) {
-      storedDestinations[item.key] = window.sessionStorage.getItem(routeStorageKey(item.key)) || item.href;
+      storedDestinations[item.key] = normalizeRoute(window.sessionStorage.getItem(routeStorageKey(item.key)) || '') || item.href;
     }
 
-    const currentPath = `${window.location.pathname}${window.location.search}`;
-    const currentKey = getTabKey(window.location.pathname, window.location.search);
+    const currentPath = `${window.location.pathname}${window.location.hash}`;
+    const currentKey = getTabKey(window.location.pathname, window.location.hash);
     storedDestinations[currentKey] = currentPath;
     window.sessionStorage.setItem(routeStorageKey(currentKey), currentPath);
     setDestinations(storedDestinations);
@@ -54,13 +57,13 @@ export function BottomNav() {
     if (savedScroll > 0) {
       window.requestAnimationFrame(() => window.scrollTo({ top: savedScroll }));
     }
-  }, [pathname]);
+  }, [pathname, fragment]);
 
-  const currentTab = getTabKey(pathname, typeof window === 'undefined' ? '' : window.location.search);
+  const currentTab = getTabKey(pathname, fragment);
 
   const rememberCurrentPosition = () => {
-    const currentPath = `${window.location.pathname}${window.location.search}`;
-    const currentKey = getTabKey(window.location.pathname, window.location.search);
+    const currentPath = `${window.location.pathname}${window.location.hash}`;
+    const currentKey = getTabKey(window.location.pathname, window.location.hash);
     window.sessionStorage.setItem(routeStorageKey(currentKey), currentPath);
     window.sessionStorage.setItem(scrollStorageKey(currentPath), String(window.scrollY));
   };
@@ -73,7 +76,7 @@ export function BottomNav() {
           const Icon = item.icon;
           
           return (
-            <Link
+            <a
               key={item.key}
               href={destinations[item.key]}
               onClick={rememberCurrentPosition}
@@ -89,7 +92,7 @@ export function BottomNav() {
                 isActive && 'scale-110'
               )} />
               <span className="text-xs font-medium">{t(item.label)}</span>
-            </Link>
+            </a>
           );
         })}
       </div>
