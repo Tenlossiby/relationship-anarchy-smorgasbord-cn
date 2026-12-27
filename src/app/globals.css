@@ -221,3 +221,7 @@ button:enabled, select, [role='menuitem'], [role='menuitemcheckbox'] {
     padding-bottom: calc(var(--tabs-height) + 1.5rem);
   }
 }
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}

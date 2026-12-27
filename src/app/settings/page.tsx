@@ -7,8 +7,8 @@
 
 'use client';
 
-import Image from 'next/image';
-import { ExternalLink, Download, Monitor, Moon, SlidersHorizontal, Sun, Lightbulb, LockKeyhole, FileText, CodeXml, TriangleAlert } from 'lucide-react';
+import { OriginalImage } from '@/components/OriginalImage';
+import { ExternalLink, Monitor, Moon, SlidersHorizontal, Sun, Lightbulb, LockKeyhole, FileText, CodeXml, TriangleAlert } from 'lucide-react';
 import { EditionPicker } from '@/components/EditionPicker';
 import { BottomNav } from '@/components/BottomNav';
 import { useEffect, useState } from 'react';
@@ -31,15 +31,6 @@ export default function SettingsPage() {
   useEffect(() => {
     setRecoveryData(window.localStorage.getItem(RECOVERY_KEY));
   }, []);
-
-  const handleDownloadImage = () => {
-    const link = document.createElement('a');
-    link.href = '/ra-smorgasbord-cn.png';
-    link.download = `${t('关系安那其主义自助拼盘')}_${t('中文版')}.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
 
   const handleDownloadRecovery = () => {
     const currentRecovery = window.localStorage.getItem(RECOVERY_KEY);
@@ -144,10 +135,6 @@ export default function SettingsPage() {
             <p className="text-sm text-muted-foreground leading-relaxed">
               {t('这是一个多元包容的关系探索工具。你与对方可以从任意「菜单」中挑选任意数量的「菜品」，无论是一大份，还是只选一点点。你们共同选择的那些「菜品」，就是你们的关系。')}
             </p>
-
-            <div className="text-xs text-muted-foreground">
-              Version 2.0
-            </div>
           </div>
         </section>
 
@@ -174,42 +161,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        {/* Original Work Image */}
-        <section className="bg-card rounded-2xl p-5 mb-6 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-medium text-card-foreground">{t('中文版原图')}</h2>
-            <button
-              onClick={handleDownloadImage}
-              className="flex items-center gap-2 px-3 py-1.5 bg-secondary hover:bg-secondary/80 text-secondary-foreground text-sm rounded-lg transition-colors"
-            >
-              <Download className="w-4 h-4" />
-              <span>{t('下载')}</span>
-            </button>
-          </div>
-
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              {t('这是关系安那其主义自助拼盘的完整中文版图表，包含所有 28 个类别的详细内容。你可以下载这张图片用于个人讨论或打印使用。')}
-            </p>
-
-            <div className="relative w-full bg-secondary rounded-xl overflow-hidden">
-              <Image
-                unoptimized
-                width={3600}
-                height={3900}
-                src="/ra-smorgasbord-cn.png"
-                alt={t('关系安那其主义自助拼盘中文版')}
-                className="w-full h-auto"
-                onClick={handleDownloadImage}
-                style={{ cursor: 'pointer' }}
-              />
-            </div>
-
-            <p className="text-xs text-muted-foreground text-center">
-              {t('点击图片或上方按钮即可下载')}
-            </p>
-          </div>
-        </section>
+        <OriginalImage />
 
         {/* Original Work */}
         <section className="bg-card rounded-2xl p-5 mb-6 shadow-sm">
