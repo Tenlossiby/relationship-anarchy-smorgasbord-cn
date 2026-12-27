@@ -7,7 +7,9 @@
 
 'use client';
 
-import { ExternalLink, Download, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import Image from 'next/image';
+import { ExternalLink, Download, Monitor, Moon, SlidersHorizontal, Sun, Lightbulb, LockKeyhole, FileText, CodeXml, TriangleAlert } from 'lucide-react';
+import { EditionPicker } from '@/components/EditionPicker';
 import { BottomNav } from '@/components/BottomNav';
 import { useEffect, useState } from 'react';
 import { RECOVERY_KEY } from '@/lib/storageV2';
@@ -54,7 +56,7 @@ export default function SettingsPage() {
       {/* Header */}
       <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-lg border-b border-border">
         <div className="max-w-2xl mx-auto px-4 py-4">
-          <h1 className="text-xl font-bold text-foreground">{t('关于')}</h1>
+          <h1 className="font-serif text-xl font-semibold tracking-wide text-foreground">{t('关于')}</h1>
         </div>
       </header>
 
@@ -64,7 +66,7 @@ export default function SettingsPage() {
           <section className="bg-[#FFF4DD] border border-[#D4A84B]/40 rounded-2xl p-5 mb-6 shadow-sm">
             <h2 className="font-medium text-[#6B4F18] mb-2">{t('发现未完成的迁移')}</h2>
             <p className="text-sm text-[#6B5A36] leading-relaxed">{t('旧档案迁移没有覆盖全部内容。原始数据已保留在本机，你可以先下载恢复文件，再决定是否继续处理。')}</p>
-            <button onClick={handleDownloadRecovery} className="mt-3 px-4 py-2 rounded-xl bg-[#D4A84B] text-white text-sm font-medium">{t('下载恢复数据')}</button>
+            <button onClick={handleDownloadRecovery} className="mt-3 px-4 py-2 rounded-xl bg-[#725514] text-white text-sm font-medium">{t('下载恢复数据')}</button>
           </section>
         )}
 
@@ -75,7 +77,8 @@ export default function SettingsPage() {
             {t('显示')}
           </h2>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <EditionPicker />
             <div className="flex rounded-lg bg-secondary p-0.5" aria-label={t('语言')}>
               {([
                 { value: 'zh-CN', label: '简体中文' },
@@ -150,7 +153,7 @@ export default function SettingsPage() {
 
         {/* Tips */}
         <section className="bg-secondary rounded-2xl p-5 mb-6">
-          <h2 className="font-medium text-card-foreground mb-3">💡 {t('使用提示')}</h2>
+          <h2 className="font-medium text-card-foreground mb-3"><Lightbulb className="mr-1 inline size-4" /> {t('使用提示')}</h2>
 
           <div className="space-y-2 text-sm text-muted-foreground">
             <p>• {t('不要在对方不知情的情况下偷偷加入「菜品」（期待）')}</p>
@@ -162,12 +165,12 @@ export default function SettingsPage() {
 
         {/* Privacy */}
         <section className="bg-card rounded-2xl p-5 mb-6 shadow-sm">
-          <h2 className="font-medium text-card-foreground mb-4">{t('隐私说明')}</h2>
+          <h2 className="font-medium text-card-foreground mb-4"><LockKeyhole className="mr-1 inline size-4" /> {t('隐私说明')}</h2>
 
           <div className="space-y-2 text-sm text-muted-foreground">
-            <p>🔒 {t('所有数据均存储在您的浏览器本地；本地保存不等于设备加密。')}</p>
-            <p>🔒 {t('导出文件中的 Base64 只是编码，不是加密；分享前请确认其中可能含有敏感备注。')}</p>
-            <p>🔒 {t('该应用及开发者不会收集或上传个人回答；清除浏览器数据可能删除本地档案，请先备份。')}</p>
+            <p>{t('所有数据均存储在您的浏览器本地；本地保存不等于设备加密。')}</p>
+            <p>{t('导出文件中的 Base64 只是编码，不是加密；分享前请确认其中可能含有敏感备注。')}</p>
+            <p>{t('该应用及开发者不会收集或上传个人回答；清除浏览器数据可能删除本地档案，请先备份。')}</p>
           </div>
         </section>
 
@@ -190,7 +193,10 @@ export default function SettingsPage() {
             </p>
 
             <div className="relative w-full bg-secondary rounded-xl overflow-hidden">
-              <img
+              <Image
+                unoptimized
+                width={3600}
+                height={3900}
                 src="/ra-smorgasbord-cn.png"
                 alt={t('关系安那其主义自助拼盘中文版')}
                 className="w-full h-auto"
@@ -232,7 +238,7 @@ export default function SettingsPage() {
           <div className="space-y-3">
             <div>
               <h3 className="text-sm font-medium text-card-foreground mb-1">
-                📄 {t('图表内容许可')}
+                <FileText className="mr-1 inline size-4" /> {t('图表内容许可')}
               </h3>
               <p className="text-sm text-muted-foreground">
                 {t('采用知识共享署名-非商业性使用-相同方式共享 4.0 国际许可协议（中文翻译）授权。')}
@@ -250,7 +256,7 @@ export default function SettingsPage() {
 
             <div className="border-t border-border pt-3">
               <h3 className="text-sm font-medium text-card-foreground mb-1">
-                💻 {t('软件开源许可')}
+                <CodeXml className="mr-1 inline size-4" /> {t('软件开源许可')}
               </h3>
               <p className="text-sm text-muted-foreground">
                 {t('本 Web App 采用 MIT 许可协议开源。')}
@@ -268,7 +274,7 @@ export default function SettingsPage() {
 
             <div className="bg-secondary rounded-xl p-3">
               <p className="text-xs text-muted-foreground">
-                ⚠️ <span className="font-medium">{t('重要提示：')}</span>{t('使用或分享时，请务必保留原作者署名信息。')}
+                <TriangleAlert className="mr-1 inline size-4" /> <span className="font-medium">{t('重要提示：')}</span>{t('使用或分享时，请务必保留原作者署名信息。')}
               </p>
             </div>
           </div>

@@ -3,11 +3,12 @@
 import { detailRoute } from '@/lib/privateRoutes';
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Upload, Clipboard, FileText, Check } from 'lucide-react';
+import { ArrowLeft, Upload, Clipboard, ClipboardPaste, FileText, Check } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { parseImportText } from '@/lib/storageV2';
 import { parseLegacyExpoExport, parseLegacyV1Export } from '@/lib/legacyMigration';
 import { BottomNav } from '@/components/BottomNav';
+import { ProfileSprig } from '@/components/ProfileArt';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -184,32 +185,32 @@ export default function ImportProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F1EB] pb-20">
+    <div className="min-h-screen bg-background pb-20">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-[#F5F1EB]/90 backdrop-blur-lg border-b border-[#D9D4CC]">
+      <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-lg border-b border-border">
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center gap-4">
-          <Link aria-label={t('我的档案')} href="/profiles" className="p-1 text-[#6B6B6B] hover:text-[#4A4A4A]">
-            <ArrowLeft className="w-6 h-6" />
+          <Link aria-label={t('我的档案')} href="/profiles" className="-ml-2 rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <ArrowLeft className="size-5" strokeWidth={1.7} />
           </Link>
-          <h1 className="text-lg font-bold text-[#4A4A4A]">{t('导入档案')}</h1>
+          <h1 className="font-serif text-xl font-semibold tracking-wide text-foreground">{t('导入档案')}</h1>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="max-w-2xl mx-auto px-4 py-6">
+      <main className="max-w-2xl mx-auto px-4 py-6 [overflow-wrap:anywhere]">
         {/* Mode Tabs */}
-        <div className="flex gap-2 mb-6">
+        <div className="mb-5 flex gap-1 rounded-2xl border border-border bg-card p-1">
           <button
             aria-pressed={importMode === 'clipboard'}
             onClick={() => replaceInput('clipboard')}
             className={cn(
               'flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-medium transition-colors',
               importMode === 'clipboard'
-                ? 'bg-[#52704E] text-white'
-                : 'bg-white text-[#4A4A4A] border border-[#D9D4CC]'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             )}
           >
-            <Clipboard className="w-5 h-5" />
+            <Clipboard className="size-5" strokeWidth={1.6} />
             <span>{t('从剪贴板')}</span>
           </button>
           <button
@@ -218,11 +219,11 @@ export default function ImportProfilePage() {
             className={cn(
               'flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-medium transition-colors',
               importMode === 'file'
-                ? 'bg-[#52704E] text-white'
-                : 'bg-white text-[#4A4A4A] border border-[#D9D4CC]'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             )}
           >
-            <FileText className="w-5 h-5" />
+            <FileText className="size-5" strokeWidth={1.6} />
             <span>{t('上传文件')}</span>
           </button>
         </div>
@@ -232,9 +233,9 @@ export default function ImportProfilePage() {
             {/* Paste Button */}
             <button
               onClick={handlePasteFromClipboard}
-              className="w-full flex items-center justify-center gap-2 py-4 bg-white rounded-xl border border-dashed border-[#D9D4CC] text-[#6B6B6B] hover:border-[#7A9B76] hover:text-[#7A9B76] transition-colors"
+              className="w-full flex items-center justify-center gap-2 py-3 bg-card rounded-xl border border-dashed border-input text-primary hover:border-primary transition-colors"
             >
-              <Clipboard className="w-5 h-5" />
+              <ClipboardPaste className="size-5" strokeWidth={1.6} />
               <span>{t('粘贴剪贴板内容')}</span>
             </button>
 
@@ -244,19 +245,14 @@ export default function ImportProfilePage() {
               aria-label={t('粘贴剪贴板内容')}
               onChange={(e) => replaceInput('clipboard', e.target.value)}
               placeholder={t('粘贴档案口令...\n\n格式示例：\n---RAS_DATA_START---\neyJwYXJ0bmVyTmFtZSI6Iu...\n---RAS_DATA_END---')}
-              className="w-full h-64 px-4 py-3 bg-card text-card-foreground placeholder:text-[#686868] dark:placeholder:text-[#C5BEB3] rounded-xl border border-[#777777] dark:border-[#AAAAAA] focus:border-[#7A9B76] focus:outline-primary transition-colors resize-none text-sm"
+              className="w-full h-64 px-4 py-3 bg-card text-card-foreground placeholder:text-muted-foreground rounded-xl border border-input focus:border-primary focus:outline-primary transition-colors resize-none text-sm"
             />
 
             {/* Import Button */}
             <button
               onClick={handleImportFromText}
               disabled={!clipboardText.trim()}
-              className={cn(
-                'w-full py-4 rounded-2xl font-medium text-white transition-all',
-                clipboardText.trim()
-                  ? 'bg-[#52704E] hover:bg-[#435F40]'
-                  : 'bg-[#C5BEB3] cursor-not-allowed'
-              )}
+              className="brush-button w-full rounded-2xl bg-primary py-4 font-medium text-primary-foreground transition-colors enabled:hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
             >
               {t('生成导入预览')}
             </button>
@@ -266,11 +262,11 @@ export default function ImportProfilePage() {
             {/* File Upload Area */}
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="w-full flex flex-col items-center justify-center py-16 bg-white rounded-xl border-2 border-dashed border-[#D9D4CC] text-[#6B6B6B] hover:border-[#7A9B76] hover:text-[#7A9B76] transition-colors"
+              className="paper-sheet w-full flex flex-col items-center justify-center py-16 bg-card rounded-xl border border-dashed border-input text-foreground hover:border-primary hover:text-primary transition-colors"
             >
-              <Upload className="w-12 h-12 mb-3" />
+              <Upload className="mb-5 size-10 text-primary" strokeWidth={1.4} />
               <span className="text-sm">{t('点击或拖拽上传 TXT 文件')}</span>
-              <span className="text-xs text-[#C5BEB3] mt-1">{t('支持 .txt 格式')}</span>
+              <span className="text-xs text-muted-foreground mt-1">{t('支持 .txt 格式')}</span>
             </button>
             <input
               ref={fileInputRef}
@@ -282,7 +278,7 @@ export default function ImportProfilePage() {
             />
 
             {/* Hint */}
-            <p className="text-sm text-[#6B6B6B] text-center">
+            <p className="text-sm text-muted-foreground text-center">
               {t('选择文件后，内容会自动填充到文本框')}
             </p>
           </div>
@@ -290,30 +286,71 @@ export default function ImportProfilePage() {
 
         {/* Status Messages */}
         {importStatus === 'success' && (
-          <div className="mt-4 p-4 bg-[#7A9B76]/10 rounded-xl flex items-center gap-3">
-            <Check className="w-5 h-5 text-[#7A9B76]" />
-            <span className="text-[#7A9B76]">{t('导入成功！正在跳转...')}</span>
+          <div role="status" className="mt-4 p-4 bg-card border border-primary/40 rounded-xl flex items-center gap-3">
+            <Check className="w-5 h-5 text-primary" />
+            <span className="text-primary">{t('导入成功！正在跳转...')}</span>
           </div>
         )}
 
         {importStatus === 'error' && (
-          <div className="mt-4 p-4 bg-[#C75B5B]/10 rounded-xl flex items-center gap-3">
-            <span className="text-[#C75B5B]">{errorMessage}</span>
+          <div role="alert" className="mt-4 p-4 bg-card border border-destructive/40 rounded-xl flex items-center gap-3">
+            <span className="text-destructive">{errorMessage}</span>
           </div>
         )}
 
         {/* Info */}
-        <div className="mt-8 p-4 bg-[#E8E2DA] rounded-xl">
-          <h3 className="font-medium text-[#4A4A4A] mb-2">{t('导入说明')}</h3>
-          <ul className="text-sm text-[#6B6B6B] space-y-1">
+        <div className="paper-sheet mt-6 rounded-2xl border border-border bg-card p-5">
+          <h3 className="mb-3 flex items-center justify-between gap-3 font-serif text-lg font-semibold text-foreground">
+            {t('导入说明')}
+            <ProfileSprig className="h-8 w-16 rotate-12 opacity-80" />
+          </h3>
+          <ul className="space-y-2 text-sm leading-relaxed text-muted-foreground">
             <li>• {t('别人分享来的档案会按对方填写时的视角呈现，导入后不能直接改；需要继续填写时，可以创建副本')}</li>
             <li>• {t('支持从剪贴板粘贴或上传 .txt 文件')}</li>
             <li>• {t('文件必须包含 ---RAS_DATA_START--- 和 ---RAS_DATA_END--- 标记')}</li>
             <li>• {t('Base64 只是编码，不是加密；导入前请确认内容来源和隐私边界')}</li>
           </ul>
         </div>
-        {preview && <div className="mt-4 p-4 bg-white rounded-xl border border-[#7A9B76]/30 text-sm text-[#4A4A4A] space-y-3"><p className="font-medium">{t('导入预览')}：{preview.title}</p><p className="mt-1">{t('填写视角')}：{preview.direction}</p><p className="mt-1">{t('包含备注')}：{preview.includesNotes ? t('是') : t('否')}</p><button onClick={handleConfirmImport} className="w-full py-3 rounded-xl bg-[#52704E] text-white font-medium">{t('确认并写入只读档案')}</button></div>}
-        {legacyText && <div className="mt-4 p-4 bg-white rounded-xl border border-[#D4A84B]/40 text-sm text-[#4A4A4A] space-y-3"><p className="font-medium">{t('这份旧档案需要你确认填写视角')}</p><p>{t('旧文件没有完整记录这层信息，请手动补上：')}</p><input value={legacyAuthor} onChange={event => { setImportDraft(current => ({ ...current, legacyAuthor: event.target.value })); setLegacyPreview(null); }} placeholder={t('谁填写了这份档案？')} className="w-full px-3 py-2 rounded-lg border border-[#D9D4CC]" /><input value={legacySubject} onChange={event => { setImportDraft(current => ({ ...current, legacySubject: event.target.value })); setLegacyPreview(null); }} placeholder={t('填写的是与谁的关系？')} className="w-full px-3 py-2 rounded-lg border border-[#D9D4CC]" /><button onClick={handleLegacyPreview} className="w-full py-3 rounded-xl bg-[#D4A84B] text-[#252525] font-medium">{t('查看旧档案预览')}</button>{legacyPreview && <div className="space-y-2 rounded-lg bg-[#F5F1EB] p-3"><p>{t('来源档案')}：{legacyPreview.sourceProfileId}</p><p>{t('发现条目')}：{legacyPreview.itemCount} {t('条')}</p><button onClick={handleConfirmLegacyImport} className="w-full py-3 rounded-xl bg-[#52704E] text-white font-medium">{t('确认并导入只读档案')}</button></div>}</div>}
+        {preview && (
+          <div className="paper-sheet mt-4 space-y-3 rounded-2xl border border-primary/40 bg-card p-5 text-sm text-foreground">
+            <p className="font-medium">{t('导入预览')}：{preview.title}</p>
+            <p>{t('填写视角')}：{preview.direction}</p>
+            <p>{t('包含备注')}：{preview.includesNotes ? t('是') : t('否')}</p>
+            <button onClick={handleConfirmImport} className="brush-button w-full rounded-xl bg-primary py-3 font-medium text-primary-foreground hover:bg-primary/90">
+              {t('确认并写入只读档案')}
+            </button>
+          </div>
+        )}
+        {legacyText && (
+          <div className="paper-sheet mt-4 space-y-3 rounded-2xl border border-primary/40 bg-card p-5 text-sm text-foreground">
+            <p className="font-medium">{t('这份旧档案需要你确认填写视角')}</p>
+            <p>{t('旧文件没有完整记录这层信息，请手动补上：')}</p>
+            <input
+              value={legacyAuthor}
+              onChange={event => { setImportDraft(current => ({ ...current, legacyAuthor: event.target.value })); setLegacyPreview(null); }}
+              placeholder={t('谁填写了这份档案？')}
+              className="w-full rounded-lg border border-input px-3 py-3 placeholder:text-muted-foreground focus:outline-primary"
+            />
+            <input
+              value={legacySubject}
+              onChange={event => { setImportDraft(current => ({ ...current, legacySubject: event.target.value })); setLegacyPreview(null); }}
+              placeholder={t('填写的是与谁的关系？')}
+              className="w-full rounded-lg border border-input px-3 py-3 placeholder:text-muted-foreground focus:outline-primary"
+            />
+            <button onClick={handleLegacyPreview} className="w-full rounded-xl border border-primary py-3 font-medium text-primary hover:bg-primary/5">
+              {t('查看旧档案预览')}
+            </button>
+            {legacyPreview && (
+              <div className="space-y-2 rounded-lg bg-background p-3">
+                <p>{t('来源档案')}：{legacyPreview.sourceProfileId}</p>
+                <p>{t('发现条目')}：{legacyPreview.itemCount} {t('条')}</p>
+                <button onClick={handleConfirmLegacyImport} className="brush-button w-full rounded-xl bg-primary py-3 font-medium text-primary-foreground hover:bg-primary/90">
+                  {t('确认并导入只读档案')}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </main>
 
       <BottomNav />

@@ -4,7 +4,8 @@ import { useLocalParams } from '@/hooks/useLocalParams';
 import { exploreRoute, localRoute } from '@/lib/privateRoutes';
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Plus } from 'lucide-react';
+import { ProfileLetter, ProfileSprig } from '@/components/ProfileArt';
 import { useApp } from '@/context/AppContext';
 import { BottomNav } from '@/components/BottomNav';
 import { useLanguage } from '@/context/LanguageContext';
@@ -29,29 +30,27 @@ function ProfileSelectContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F1EB] pb-20">
+    <div className="min-h-screen bg-background pb-20">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-[#F5F1EB]/90 backdrop-blur-lg border-b border-[#D9D4CC]">
+      <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-lg border-b border-border">
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center gap-4">
-          <Link aria-label={t('我的档案')} href="/profiles" className="p-1 text-[#6B6B6B] hover:text-[#4A4A4A]">
-            <ArrowLeft className="w-6 h-6" />
+          <Link aria-label={t('我的档案')} href="/profiles" className="-ml-2 rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <ArrowLeft className="size-5" strokeWidth={1.7} />
           </Link>
-          <h1 className="text-lg font-bold text-[#4A4A4A]">{t('选择档案')}</h1>
+          <h1 className="font-serif text-xl font-semibold tracking-wide text-foreground">{t('选择档案')}</h1>
         </div>
       </header>
 
       {/* Main Content */}
       <main className="max-w-2xl mx-auto px-4 py-6">
         {profiles.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-20 h-20 bg-[#E8E2DA] rounded-full flex items-center justify-center mb-4">
-              <Plus className="w-10 h-10 text-[#6B6B6B]" />
-            </div>
-            <h2 className="text-lg font-medium text-[#4A4A4A] mb-2">{t('还没有档案')}</h2>
-            <p className="text-sm text-[#6B6B6B] mb-6">{t('创建你的第一个关系档案')}</p>
+          <div className="flex flex-col items-center justify-center py-7 text-center sm:py-12">
+            <ProfileLetter />
+            <h2 className="mb-3 font-serif text-2xl font-semibold tracking-widest text-foreground">{t('还没有档案')}</h2>
+            <p className="text-sm text-muted-foreground mb-6">{t('创建你的第一个关系档案')}</p>
             <Link
               href={newProfileHref}
-              className="flex items-center gap-2 px-6 py-3 bg-[#52704E] text-white rounded-2xl font-medium hover:bg-[#5A7B56] transition-colors"
+              className="brush-button flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-full font-medium hover:bg-primary/90 transition-colors"
             >
               <Plus className="w-5 h-5" />
               <span>{t('创建档案')}</span>
@@ -61,25 +60,29 @@ function ProfileSelectContent() {
           <div className="space-y-5">
             <Link
               href={newProfileHref}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#52704E] px-5 py-4 font-medium text-white transition-colors hover:bg-[#5A7B56]"
+              className="brush-button flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-4 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
               <Plus className="h-5 w-5" />
               <span>{t('新建档案并开始探索')}</span>
             </Link>
 
             <div>
-              <p className="mb-3 text-sm font-medium text-[#6B6B6B]">{t('或选择已有档案')}</p>
+              <p className="mb-3 text-sm font-medium text-muted-foreground">{t('或选择已有档案')}</p>
               <div className="space-y-3">
                 {profiles.map((profile) => (
                   <button
                     key={profile.id}
                     onClick={() => handleSelectProfile(profile.id)}
-                    className="w-full bg-white rounded-2xl p-4 text-left border border-[#D9D4CC] hover:border-[#7A9B76] hover:shadow-md transition-all"
+                    className="paper-sheet group flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-5 text-left transition-colors hover:border-primary"
                   >
-                    <h3 className="font-medium text-[#4A4A4A]">{profile.name}</h3>
-                    <p className="text-sm text-[#6B6B6B]">
-                      {perspective(profile.fromName, profile.toName)} · {relation(profile.relationLabel)}
-                    </p>
+                    <ProfileSprig className="h-8 w-11 -rotate-12 opacity-75" />
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      <span className="mb-1 block font-serif text-lg font-semibold text-foreground">{profile.name}</span>
+                      <span className="block text-sm text-muted-foreground">
+                        {perspective(profile.fromName, profile.toName)} · {relation(profile.relationLabel)}
+                      </span>
+                    </span>
+                    <ArrowRight className="size-5 shrink-0 text-muted-foreground group-hover:text-primary" strokeWidth={1.6} aria-hidden />
                   </button>
                 ))}
               </div>

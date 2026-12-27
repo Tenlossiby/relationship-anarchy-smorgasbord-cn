@@ -4,13 +4,15 @@ import { useLocalParams } from '@/hooks/useLocalParams';
 import { detailRoute, exploreRoute } from '@/lib/privateRoutes';
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Shuffle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Shuffle } from 'lucide-react';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { useApp } from '@/context/AppContext';
 import { CATEGORIES } from '@/data/categories';
 import { BottomNav } from '@/components/BottomNav';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
 import { LocalizedLoading } from '@/components/LocalizedLoading';
+import { GrowthBranch } from '../discussion/GrowthBranch';
 
 function ExploreCategorySelectContent() {
   const searchParams = useLocalParams();
@@ -48,58 +50,54 @@ function ExploreCategorySelectContent() {
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-[#F5F1EB] flex items-center justify-center">
-        <p className="text-[#6B6B6B]">{t('档案不存在')}</p>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">{t('档案不存在')}</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F1EB] pb-20">
-      {/* Header */}
-      <header className="sticky top-0 z-40 bg-[#F5F1EB]/90 backdrop-blur-lg border-b border-[#D9D4CC]">
-        <div className="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between">
+    <div className="min-h-screen bg-background pb-24">
+      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-lg">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2 sm:px-6 sm:py-3">
           <Link
-            aria-label={t('档案详情')} href={detailRoute(profileId)}
-            className="p-1 text-[#6B6B6B] hover:text-[#4A4A4A]"
+            aria-label={t('档案详情')}
+            href={detailRoute(profileId)}
+            className="grid size-11 shrink-0 place-items-center rounded-full text-foreground transition-colors hover:bg-muted hover:text-primary"
           >
-            <ArrowLeft className="w-6 h-6" />
+            <ArrowLeft className="size-5" aria-hidden />
           </Link>
-          <div className="flex items-center gap-2">
-            <span className="font-medium text-[#4A4A4A]">{t('选择类别')}</span>
-          </div>
-          <div className="w-6" />
+          <h1 className="font-serif text-lg font-semibold tracking-wide sm:text-xl">{t('选择类别')}</h1>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-2xl mx-auto px-4 py-6">
-        {/* Random Button */}
-        <button
-          onClick={handleRandomCategory}
-          className="w-full mb-6 flex items-center justify-center gap-2 p-4 bg-[#7A9B76] text-white rounded-2xl font-medium hover:bg-[#5A7B56] transition-colors"
-        >
-          <Shuffle className="w-5 h-5" />
-          <span>{t('随机抽取 3 个类别')}</span>
-        </button>
+      <main className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-7">
+          <button
+            onClick={handleRandomCategory}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-primary bg-card px-5 py-2 text-sm font-medium text-primary transition-colors hover:bg-accent sm:w-auto"
+          >
+            <Shuffle className="size-4" aria-hidden />
+            {t('随机抽取 3 个类别')}
+          </button>
 
-        {/* Selected Categories Hint */}
-        {preSelectedCategories.length > 0 && (
-          <div className="mb-6 p-4 bg-[#E8F2E6] rounded-xl border border-[#7A9B76]/20">
-            <p className="text-sm text-[#4A5D4B] mb-2">
-              {t('已选择')} {preSelectedCategories.length} {t('个类别')}
-            </p>
-            <button
-              onClick={handleStartExplore}
-              className="w-full py-3 bg-[#7A9B76] text-white rounded-xl font-medium hover:bg-[#5A7B56] transition-colors"
-            >
-              {t('开始探索')}
-            </button>
-          </div>
-        )}
+          {preSelectedCategories.length > 0 && (
+            <div className="flex grow items-center justify-between gap-4 sm:justify-end">
+              <p className="text-sm text-muted-foreground">
+                {t('已选择')} {preSelectedCategories.length} {t('个类别')}
+              </p>
+              <button
+                onClick={handleStartExplore}
+                className="brush-button inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                {t('开始探索')}
+                <ArrowRight className="size-4" aria-hidden />
+              </button>
+            </div>
+          )}
+        </div>
 
-        {/* Categories Grid */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {CATEGORIES.map(tc).map((category) => {
             const progress = getCategoryProgress(category.id);
             const isCompleted = progress >= category.cards.length;
@@ -109,22 +107,25 @@ function ExploreCategorySelectContent() {
                 key={category.id}
                 href={exploreRoute(profileId, category.id)}
                 className={cn(
-                  'bg-white rounded-2xl p-4 border-2 transition-all hover:shadow-md',
-                  isCompleted
-                    ? 'border-[#7A9B76] bg-[#7A9B76]/5'
-                    : 'border-[#D9D4CC]'
+                  'paper-sheet group flex flex-col gap-1.5 rounded-lg border px-3 pt-2 pb-3 transition-colors hover:border-primary sm:gap-2 sm:px-5 sm:py-4',
+                  isCompleted ? 'border-primary/50 bg-accent' : 'border-border bg-card'
                 )}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-2xl">{category.icon}</span>
-                  {isCompleted && (
-                    <span className="text-xs px-2 py-0.5 bg-[#7A9B76] text-white rounded-full">
-                      ✓
-                    </span>
-                  )}
+                <div className="flex items-center justify-between gap-1">
+                  <CategoryIcon id={category.id} className="size-12 shrink-0 text-primary sm:size-16" />
+                  <div className="flex items-center gap-1 font-serif text-sm tabular-nums text-muted-foreground">
+                    {isCompleted && (
+                      <span className="grid size-4 place-items-center rounded-full bg-primary text-primary-foreground">
+                        <Check className="size-3" aria-hidden />
+                      </span>
+                    )}
+                    {progress} / {category.cards.length}
+                  </div>
                 </div>
-                <h3 className="font-medium text-[#4A4A4A] text-sm mb-1">{category.zh}</h3>
-                <p className="text-xs text-[#6B6B6B]">{progress}/{category.cards.length}</p>
+                <h2 className="flex-1 text-pretty font-serif text-base font-semibold text-foreground group-hover:text-primary sm:text-lg">
+                  {category.zh}
+                </h2>
+                <GrowthBranch value={progress} total={category.cards.length} compact />
               </Link>
             );
           })}

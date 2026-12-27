@@ -5,6 +5,7 @@ import { detailRoute, localRoute } from '@/lib/privateRoutes';
 import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { Plus, ArrowRight, Download, Trash2, Check } from 'lucide-react';
+import { ProfileLetter, ProfileProgress } from '@/components/ProfileArt';
 import { useApp } from '@/context/AppContext';
 import { BottomNav } from '@/components/BottomNav';
 import { cn } from '@/lib/utils';
@@ -53,10 +54,10 @@ function ProfilesContent() {
       {/* Header */}
       <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-lg border-b border-border">
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-xl font-bold text-foreground">{t('我的档案')}</h1>
+          <h1 className="font-serif text-xl font-semibold tracking-wide text-foreground">{t('我的档案')}</h1>
           <Link
             href="/profiles/new"
-            className="flex items-center gap-1 px-3 py-1.5 bg-primary text-primary-foreground rounded-full text-sm font-medium hover:bg-primary/90 transition-colors"
+            className="brush-button flex items-center gap-1 px-4 py-2 bg-primary text-primary-foreground rounded-full text-sm font-medium hover:bg-primary/90 transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>{t('新建')}</span>
@@ -67,28 +68,28 @@ function ProfilesContent() {
       {/* Main Content */}
       <main className="max-w-2xl mx-auto px-4 py-6">
         {profiles.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mb-4">
-              <Plus className="w-10 h-10 text-muted-foreground" />
-            </div>
-            <h2 className="text-lg font-medium text-foreground mb-2">{t('还没有档案')}</h2>
-            <p className="text-sm text-muted-foreground mb-6">
+          <div className="flex flex-col items-center justify-center py-7 text-center sm:py-12">
+            <ProfileLetter />
+            <h2 className="mb-3 font-serif text-2xl font-semibold tracking-widest text-foreground">{t('还没有档案')}</h2>
+            <p className="text-sm text-muted-foreground mb-8">
               {t('创建你的第一个关系档案，开始探索之旅')}
             </p>
-            <Link
-              href="/profiles/new"
-              className="flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-2xl font-medium hover:bg-primary/90 transition-colors"
-            >
-              <Plus className="w-5 h-5" />
-              <span>{t('创建档案')}</span>
-            </Link>
-            <Link
-              href="/profiles/import"
-              className="flex items-center gap-2 px-6 py-3 mt-3 bg-card text-foreground border border-border rounded-2xl font-medium hover:border-primary hover:text-primary transition-colors"
-            >
-              <Download className="w-5 h-5" />
-              <span>{t('导入已有档案')}</span>
-            </Link>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Link
+                href="/profiles/new"
+                className="brush-button flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                <Plus className="size-5" strokeWidth={1.6} />
+                <span>{t('创建档案')}</span>
+              </Link>
+              <Link
+                href="/profiles/import"
+                className="paper-sheet flex items-center justify-center gap-2 rounded-full border border-border bg-card px-6 py-3 font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
+              >
+                <Download className="size-5" strokeWidth={1.6} />
+                <span>{t('导入已有档案')}</span>
+              </Link>
+            </div>
           </div>
         ) : (
           <>
@@ -115,11 +116,11 @@ function ProfilesContent() {
                   <div
                     key={profile.id}
                     className={cn(
-                      'relative bg-card rounded-2xl border-2 transition-all duration-200 overflow-hidden',
+                      'paper-sheet relative bg-card rounded-2xl border transition-colors duration-200 overflow-hidden',
                       isSelected
-                        ? 'border-primary shadow-sm'
-                        : 'border-border shadow-sm hover:shadow-md',
-                      isHighlighted && 'animate-pulse ring-4 ring-primary/50'
+                        ? 'border-primary ring-1 ring-primary'
+                        : 'border-border hover:border-primary/60',
+                      isHighlighted && 'ring-4 ring-primary/35'
                     )}
                   >
                     {/* Checkbox */}
@@ -127,13 +128,13 @@ function ProfilesContent() {
                       aria-label={t('对比选中的档案') + ' ' + profile.name}
                       aria-pressed={isSelected}
                       onClick={() => toggleProfileSelection(profile.id)}
-                      className="absolute top-4 left-4 z-10"
+                      className="absolute top-2 left-1.5 z-10 grid size-11 place-items-center rounded-full"
                     >
                       <div className={cn(
-                        'w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors',
+                        'size-5 rounded-full border flex items-center justify-center transition-colors',
                         isSelected
                           ? 'bg-primary border-primary'
-                          : 'border-border'
+                          : 'border-input hover:border-primary'
                       )}>
                         {isSelected && <Check className="w-4 h-4 text-primary-foreground" />}
                       </div>
@@ -142,32 +143,29 @@ function ProfilesContent() {
                     {/* Content */}
                     <Link
                       href={detailRoute(profile.id)}
-                      className="block pl-12 pr-12 py-4"
+                      className="block px-12 py-4 [overflow-wrap:anywhere] focus-visible:outline-offset-[-3px]"
                     >
                       <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <h3 className="font-medium text-foreground">{profile.name}</h3>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2 mb-1">
+                            <h3 className="font-serif text-lg font-semibold text-foreground">{profile.name}</h3>
                             {profile.isImported && (
-                              <span className="text-xs px-2 py-0.5 bg-blue-500/10 text-blue-500 dark:text-blue-400 rounded-full">
-                                📥 {t('导入')}
+                              <span className="flex items-center gap-1 rounded-full bg-primary/5 px-2 py-1 text-xs text-primary">
+                                <Download className="size-3" aria-hidden /> {t('导入')}
                               </span>
                             )}
                           </div>
                           <p className="text-sm text-muted-foreground">
                             {perspective(profile.fromName, profile.toName)} · {relation(profile.relationLabel)}
                           </p>
-                          <div className="flex items-center gap-3 mt-2">
-                            <span className="text-xs text-muted-foreground whitespace-nowrap">
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
+                            <span className="whitespace-nowrap">
                               {completed}/{totalCards}
                             </span>
-                            <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-primary rounded-full transition-all duration-300"
-                                style={{ width: `${progress}%` }}
-                              />
+                            <div className="order-last w-full sm:order-none sm:mx-3 sm:flex-1">
+                              <ProfileProgress percent={progress} />
                             </div>
-                            <span className="text-xs text-muted-foreground whitespace-nowrap">
+                            <span className="whitespace-nowrap">
                               {new Date(profile.createdAt).toLocaleString('zh-CN', {
                                 year: 'numeric',
                                 month: '2-digit',
@@ -178,7 +176,7 @@ function ProfilesContent() {
                             </span>
                           </div>
                         </div>
-                        <ArrowRight className="w-5 h-5 text-muted-foreground" />
+                        <ArrowRight className="mt-1 ml-3 hidden size-5 shrink-0 text-muted-foreground sm:block" strokeWidth={1.6} />
                       </div>
                     </Link>
 
@@ -189,15 +187,15 @@ function ProfilesContent() {
                         e.preventDefault();
                         setShowDeleteConfirm(profile.id);
                       }}
-                      className="absolute top-4 right-4 p-1 text-muted-foreground hover:text-destructive transition-colors"
+                      className="absolute top-2 right-1.5 grid size-11 place-items-center rounded-full text-muted-foreground hover:text-destructive transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
 
                     {/* Delete Confirmation */}
                     {showDeleteConfirm === profile.id && (
-                      <div className="absolute inset-0 z-20 bg-card/95 flex items-center justify-center gap-2 p-4">
-                        <span className="text-sm text-muted-foreground">{t('确定删除？已导出的文件不会被删除。')}</span>
+                      <div className="absolute inset-0 z-20 flex flex-wrap items-center justify-center gap-2 overflow-y-auto bg-card p-3">
+                        <span className="text-center text-sm text-foreground">{t('确定删除？已导出的文件不会被删除。')}</span>
                         <button
                           onClick={(e) => {
                             e.preventDefault();
@@ -208,13 +206,13 @@ function ProfilesContent() {
                             }
                             setShowDeleteConfirm(null);
                           }}
-                          className="px-3 py-1 bg-destructive text-destructive-foreground text-sm rounded-lg"
+                          className="rounded-full border border-destructive/50 px-4 py-2 text-sm text-destructive hover:bg-destructive/5"
                         >
                           {t('删除')}
                         </button>
                         <button
                           onClick={() => setShowDeleteConfirm(null)}
-                          className="px-3 py-1 bg-muted text-foreground text-sm rounded-lg"
+                          className="rounded-full bg-muted px-4 py-2 text-sm text-foreground"
                         >
                           {t('取消')}
                         </button>
@@ -232,7 +230,7 @@ function ProfilesContent() {
                   const ids = selectedProfiles.join(',');
                   window.location.assign(localRoute('/compare', { profiles: ids }));
                 }}
-                className="w-full mt-6 py-4 bg-primary text-primary-foreground rounded-2xl font-medium hover:bg-primary/90 transition-colors"
+                className="brush-button w-full mt-6 py-4 bg-primary text-primary-foreground rounded-2xl font-medium hover:bg-primary/90 transition-colors"
               >
                 {t('对比选中的档案')}（{selectedProfiles.length} {t('个')}）
               </button>
@@ -248,7 +246,7 @@ function ProfilesContent() {
 
 export default function ProfilesPage() {
   return (
-    <Suspense fallback={<LocalizedLoading themed />}>
+    <Suspense fallback={<LocalizedLoading />}>
       <ProfilesContent />
     </Suspense>
   );

@@ -1,63 +1,77 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
 type Theme = 'light' | 'dark' | 'system';
+export type Edition = 'paper' | 'olive' | 'night';
+type DayEdition = Exclude<Edition, 'night'>;
+const dayKey = 'ra_day_edition';
 
 interface ThemeContextType {
   theme: Theme;
   setTheme: (theme: Theme) => void;
   effectiveTheme: 'light' | 'dark';
+  edition: Edition;
+  setEdition: (edition: Edition) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>('system');
-  const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('light');
+  const [day, setDay] = useState<DayEdition>('paper');
+  const [systemDark, setSystemDark] = useState(false);
+  const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    // 从 localStorage 读取主题设置
-    const savedTheme = localStorage.getItem('theme') as Theme;
-    if (savedTheme && ['light', 'dark', 'system'].includes(savedTheme)) {
-      setThemeState(savedTheme);
-    }
+  const setTheme = useCallback((next: Theme) => {
+    setThemeState(next);
+    localStorage.setItem('theme', next);
   }, []);
 
-  useEffect(() => {
-    // 根据主题设置更新 DOM 和 CSS 变量
-    const updateTheme = () => {
-      let resolvedTheme: 'light' | 'dark';
-
-      if (theme === 'system') {
-        resolvedTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      } else {
-        resolvedTheme = theme;
-      }
-
-      setEffectiveTheme(resolvedTheme);
-      document.documentElement.classList.remove('light', 'dark');
-      document.documentElement.classList.add(resolvedTheme);
-    };
-
-    updateTheme();
-
-    // 监听系统主题变化
-    if (theme === 'system') {
-      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      const handleChange = () => updateTheme();
-      mediaQuery.addEventListener('change', handleChange);
-      return () => mediaQuery.removeEventListener('change', handleChange);
+  const setEdition = useCallback((next: Edition) => {
+    if (next !== 'night') {
+      setDay(next);
+      localStorage.setItem(dayKey, next);
     }
-  }, [theme]);
+    setTheme(next === 'night' ? 'dark' : 'light');
+  }, [setTheme]);
 
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
-    localStorage.setItem('theme', newTheme);
-  };
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const update = () => setSystemDark(media.matches);
+    update();
+    media.addEventListener('change', update);
+
+    if (localStorage.getItem(dayKey) === 'olive') setDay('olive');
+    const saved = localStorage.getItem('theme');
+    if (saved === 'light' || saved === 'dark') setThemeState(saved);
+
+    // A link to a specific look works just like picking it in the menu.
+    const url = new URL(window.location.href);
+    const look = url.searchParams.get('look');
+    if (look === 'paper' || look === 'olive' || look === 'night') {
+      setEdition(look);
+      url.searchParams.delete('look');
+      window.history.replaceState(window.history.state, '', url);
+    }
+    setReady(true);
+    return () => media.removeEventListener('change', update);
+  }, [setEdition]);
+
+  const effectiveTheme = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
+  const edition = effectiveTheme === 'dark' ? 'night' : day;
+  useEffect(() => {
+    if (!ready) return;
+    const root = document.documentElement;
+    root.classList.remove('light', 'dark');
+    root.classList.add(effectiveTheme);
+    root.dataset.edition = edition;
+    const color = getComputedStyle(root).getPropertyValue('--background').trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+  }, [ready, effectiveTheme, edition]);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, effectiveTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, effectiveTheme, edition, setEdition }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -65,8 +79,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 export function useTheme() {
   const context = useContext(ThemeContext);
-  if (context === undefined) {
-    throw new Error('useTheme must be used within a ThemeProvider');
-  }
+  if (!context) throw new Error('useTheme must be used within a ThemeProvider');
   return context;
 }

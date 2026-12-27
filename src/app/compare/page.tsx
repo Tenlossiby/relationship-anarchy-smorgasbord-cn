@@ -3,16 +3,20 @@
 import { useLocalParams } from '@/hooks/useLocalParams';
 import { useMemo, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, NotebookPen } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { CATEGORIES, getCategoryById } from '@/data/categories';
 import { STATUS_LABELS, CardAnswerV2 } from '@/types';
 import { classifyComparison, getAnswerStatuses, isAnswerEffective } from '@/lib/domain';
 import { BottomNav } from '@/components/BottomNav';
+import { CategoryIcon } from '@/components/CategoryIcon';
+import { ProfileSprig } from '@/components/ProfileArt';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
 import { LocalizedLoading } from '@/components/LocalizedLoading';
 import { useSessionState } from '@/hooks/useSessionState';
+
+const profileAccents = ['bg-chart-1', 'bg-chart-2', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5'];
 
 interface CompareItem {
   cardId: string;
@@ -116,7 +120,7 @@ function CompareContent() {
         <p className="text-muted-foreground mb-4">{t('请选择至少两个档案进行对比')}</p>
         <Link
           href="/profiles"
-          className="px-6 py-3 bg-primary text-primary-foreground rounded-2xl font-medium"
+          className="brush-button px-6 py-3 bg-primary text-primary-foreground rounded-2xl font-medium"
         >
           {t('返回档案列表')}
         </Link>
@@ -128,31 +132,30 @@ function CompareContent() {
     <div className="min-h-screen bg-background pb-20 text-foreground">
       {/* Header */}
       <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-lg border-b border-border">
-        <div className="max-w-2xl mx-auto px-4 py-4">
+        <div className="max-w-2xl mx-auto px-4 pt-4">
           <div className="flex items-center gap-4 mb-3">
-            <Link aria-label={t('我的档案')} href="/profiles" className="p-1 text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="w-6 h-6" />
+            <Link aria-label={t('我的档案')} href="/profiles" className="-ml-2 rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+              <ArrowLeft className="size-5" strokeWidth={1.7} />
             </Link>
-            <h1 className="text-lg font-bold text-foreground">{t('档案对比')}</h1>
+            <h1 className="font-serif text-xl font-semibold tracking-wide text-foreground">{t('档案对比')}</h1>
           </div>
 
           {/* Selected Profiles */}
-          <div className="flex flex-wrap gap-2">
-            {selectedProfiles.map((profile) => (
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {selectedProfiles.map((profile, index) => (
               <span
                 key={profile.id}
-                className="px-3 py-1 bg-card rounded-full text-sm text-card-foreground border border-border"
+                className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-sm text-card-foreground"
               >
+                <span aria-hidden className={cn('size-2 rounded-full', profileAccents[index % profileAccents.length])} />
                 {profile.name}
               </span>
             ))}
           </div>
         </div>
-      </header>
 
-      {/* Category Tabs */}
-      <div className="sticky top-[88px] z-30 bg-background/95 backdrop-blur-sm border-b border-border overflow-x-auto">
-        <div className="max-w-2xl mx-auto px-4 py-2 flex gap-2">
+        {/* Category Tabs */}
+        <div className="mx-auto flex max-w-2xl gap-2 overflow-x-auto px-4 py-2">
           {CATEGORIES.map((category) => {
             const count = categoryCounts[category.id] || 0;
             if (count === 0) return null;
@@ -163,38 +166,39 @@ function CompareContent() {
                 aria-pressed={activeCategory === category.id}
                 onClick={() => switchCategory(category.id)}
                 className={cn(
-                  'flex items-center gap-1 px-3 py-1.5 rounded-full text-sm whitespace-nowrap transition-colors',
+                  'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm whitespace-nowrap transition-colors border',
                   activeCategory === category.id
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-card text-card-foreground border border-border'
+                    ? 'bg-secondary text-primary border-primary'
+                    : 'bg-card text-card-foreground border-border hover:border-primary'
                 )}
               >
-                <span>{category.icon}</span>
+                <CategoryIcon id={category.id} className="size-7 shrink-0" />
                 <span>{tc(category).zh}</span>
-                <span className="text-xs opacity-60">({count})</span>
+                <span className="text-xs tabular-nums">({count})</span>
               </button>
             );
           })}
         </div>
-      </div>
+      </header>
 
       {/* Main Content */}
-      <main ref={contentStartRef} className="max-w-2xl mx-auto scroll-mt-36 px-4 py-6">
+      <main ref={contentStartRef} className="max-w-2xl mx-auto scroll-mt-44 px-4 py-6">
         {compareData.length === 0 ? (
           <div className="text-center py-16">
+            <ProfileSprig className="mx-auto mb-5 w-28 rotate-12 opacity-80" />
             <p className="text-muted-foreground">{t('暂无对比数据')}</p>
-            <p className="text-sm text-muted-foreground/70 mt-2">{t('请先在档案中填写该类别的内容')}</p>
+            <p className="text-sm text-muted-foreground mt-2">{t('请先在档案中填写该类别的内容')}</p>
           </div>
         ) : (
           <div className="space-y-4">
             {compareData.map((item) => (
-              <div key={item.cardId} className="bg-card rounded-2xl overflow-hidden border border-border shadow-sm">
+              <div key={item.cardId} className="paper-sheet bg-card rounded-2xl overflow-hidden border border-border">
                 {/* Card Header */}
-                <div className="p-4 bg-secondary/55 border-b border-border">
-                  <h3 className="font-medium text-card-foreground">{t(item.cardZh)}</h3>
+                <div className="p-5 bg-secondary/40 border-b border-border">
+                  <h3 className="font-serif text-lg font-semibold text-card-foreground">{t(item.cardZh)}</h3>
                   <p className="text-xs text-muted-foreground">{item.cardEn}</p>
                   {item.prompt && (
-                    <p className="text-sm text-muted-foreground mt-1 italic">
+                    <p className="text-sm leading-relaxed text-foreground mt-2">
                       &quot;{t(item.prompt)}&quot;
                     </p>
                   )}
@@ -202,21 +206,17 @@ function CompareContent() {
                 </div>
 
                 {/* Profile Answers */}
-                <div className="divide-y divide-border">
+                <div className={cn(
+                  'divide-y divide-border [overflow-wrap:anywhere]',
+                  item.answers.length === 2 && 'sm:grid sm:grid-cols-2 sm:divide-x sm:divide-y-0'
+                )}>
                   {item.answers.map((answer, idx) => {
-                    const profileColors = [
-                      'bg-[#E8F5E8] dark:bg-[#293829]',
-                      'bg-[#E8F0F8] dark:bg-[#273442]',
-                      'bg-[#F3E8F5] dark:bg-[#392D3C]',
-                      'bg-[#F5F0E8] dark:bg-[#3A342A]',
-                      'bg-[#E8F5F3] dark:bg-[#273A37]',
-                    ];
-                    const bgColor = profileColors[idx % profileColors.length];
                     const statuses = getAnswerStatuses(answer.answer);
 
                     return (
-                      <div key={answer.profileId} className={cn('p-4', bgColor)}>
-                        <p className="text-sm font-medium text-card-foreground mb-2">
+                      <div key={answer.profileId} className="p-5">
+                        <p className="mb-3 flex items-start gap-2 text-sm font-medium text-card-foreground">
+                          <span aria-hidden className={cn('mt-1.5 size-2 shrink-0 rounded-full', profileAccents[idx % profileAccents.length])} />
                           {answer.profileName}
                         </p>
 
@@ -226,22 +226,23 @@ function CompareContent() {
                               {statuses.map(status => { const config = STATUS_LABELS[status]; return (
                                   <span
                                     key={status}
-                                    className="px-2 py-1 rounded-lg text-xs font-medium text-white"
+                                    className="px-3 py-1 rounded-full text-xs font-medium text-white"
                                     style={{ backgroundColor: config.color }}
                                   >
                                     {t(config.zh)}
                                   </span>
                                 ); })}
-                              {answer.answer.participation && <span className="px-2 py-1 rounded-lg text-xs font-medium bg-card/70 text-card-foreground">{t(({ self: '我会参与', other: '对方会参与', together: '共同参与', varies: '视情况而定' } as const)[answer.answer.participation])}</span>}
+                              {answer.answer.participation && <span className="px-3 py-1 rounded-full text-xs font-medium bg-muted text-foreground">{t(({ self: '我会参与', other: '对方会参与', together: '共同参与', varies: '视情况而定' } as const)[answer.answer.participation])}</span>}
                             </div>
                             {answer.answer.note && (
-                              <p className="text-sm text-muted-foreground bg-card/55 rounded-lg p-2">
-                                📝 {answer.answer.note}
+                              <p className="flex items-start gap-2 whitespace-pre-wrap rounded-lg bg-background p-3 text-sm leading-relaxed text-foreground">
+                                <NotebookPen className="mt-1 size-4 shrink-0 text-primary" strokeWidth={1.6} aria-hidden />
+                                {answer.answer.note}
                               </p>
                             )}
                           </>
                         ) : (
-                          <p className="text-sm text-muted-foreground/70">{t('未作答')}</p>
+                          <p className="text-sm text-muted-foreground">{t('未作答')}</p>
                         )}
                       </div>
                     );

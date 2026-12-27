@@ -2,10 +2,10 @@
 
 import { useLanguage } from '@/context/LanguageContext';
 
-export function LocalizedLoading({ themed = false }: { themed?: boolean }) {
+export function LocalizedLoading() {
   const { t } = useLanguage();
   return (
-    <div className={`min-h-screen flex items-center justify-center ${themed ? 'bg-background' : 'bg-[#F5F1EB]'}`}>
+    <div className="min-h-screen flex items-center justify-center bg-background text-muted-foreground">
       {t('加载中...')}
     </div>
   );

@@ -1,0 +1,25 @@
+.marker {
+  border-radius: 28px 9px 28px 9px / 24px 11px 24px 11px;
+  background-image: linear-gradient(155deg, transparent 45%, color-mix(in srgb, var(--primary) 6%, transparent));
+}
+
+.marker:nth-child(even) {
+  border-radius: 10px 25px 10px 25px / 9px 25px 9px 25px;
+}
+
+.marker[aria-pressed='true'] {
+  background-image: none;
+  box-shadow: inset 2px -3px 6px #10201621;
+}
+
+.notes {
+  background-image: linear-gradient(transparent calc(100% - 1px), var(--border) 1px);
+  background-size: 100% 2rem;
+  background-position: 0 .5rem;
+  background-attachment: local;
+}
+
+:global(.dark) .fruit {
+  fill: #f0ffba;
+  filter: drop-shadow(0 0 4px #e5ff89) drop-shadow(0 0 8px #d6ff7270);
+}
