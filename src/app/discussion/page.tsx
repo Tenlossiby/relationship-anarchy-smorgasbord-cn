@@ -1,7 +1,8 @@
 'use client';
 
+import { useLocalParams } from '@/hooks/useLocalParams';
+import { detailRoute, exploreRoute } from '@/lib/privateRoutes';
 import { useState, useEffect, Suspense } from 'react';
-import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
@@ -13,15 +14,12 @@ import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
 import { LocalizedLoading } from '@/components/LocalizedLoading';
 
-function CardDiscussionContent() {
-  const router = useRouter();
-  const params = useParams();
-  const searchParams = useSearchParams();
+function CardDiscussionContent({ searchParams }: { searchParams: URLSearchParams }) {
   const { refreshProfiles } = useApp();
   const { t, tc } = useLanguage();
 
-  const profileId = params.profileId as string;
-  const categoryId = params.categoryId as string;
+  const profileId = searchParams.get('id') || '';
+  const categoryId = searchParams.get('category') || '';
   const preSelectedCategories = searchParams.get('categories')?.split(',').filter(Boolean) || [];
 
   const [profile, setProfile] = useState<Profile | undefined>(undefined);
@@ -96,14 +94,14 @@ function CardDiscussionContent() {
         if (currentIndexInPreSelected !== -1 && currentIndexInPreSelected < preSelectedCategories.length - 1) {
           // 跳到下一个预选类别
           const nextCategoryId = preSelectedCategories[currentIndexInPreSelected + 1];
-          router.push(`/explore/${profileId}/${nextCategoryId}?categories=${preSelectedCategories.join(',')}`);
+          window.location.assign(exploreRoute(profileId, nextCategoryId, preSelectedCategories.join(',')));
         } else {
           // 预选类别都完成了，跳到档案详情页
-          router.push(`/profiles/${profileId}`);
+          window.location.assign(detailRoute(profileId));
         }
       } else {
         // 没有预选类别，返回选择页面
-        router.push(`/explore/${profileId}`);
+        window.location.assign(exploreRoute(profileId));
       }
     }
 
@@ -125,14 +123,14 @@ function CardDiscussionContent() {
         if (currentIndexInPreSelected !== -1 && currentIndexInPreSelected < preSelectedCategories.length - 1) {
           // 跳到下一个预选类别
           const nextCategoryId = preSelectedCategories[currentIndexInPreSelected + 1];
-          router.push(`/explore/${profileId}/${nextCategoryId}?categories=${preSelectedCategories.join(',')}`);
+          window.location.assign(exploreRoute(profileId, nextCategoryId, preSelectedCategories.join(',')));
         } else {
           // 预选类别都完成了，跳到档案详情页
-          router.push(`/profiles/${profileId}`);
+          window.location.assign(detailRoute(profileId));
         }
       } else {
         // 没有预选类别，返回选择页面
-        router.push(`/explore/${profileId}`);
+        window.location.assign(exploreRoute(profileId));
       }
     }
   };
@@ -158,7 +156,7 @@ function CardDiscussionContent() {
         <div className="max-w-2xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between mb-2">
             <Link
-              href={`/profiles/${profileId}`}
+              aria-label={t('档案详情')} href={detailRoute(profileId)}
               onClick={persistCurrent}
               className="p-1 text-[#6B6B6B] hover:text-[#4A4A4A]"
             >
@@ -279,20 +277,21 @@ function CardDiscussionContent() {
             })}
           </div>
           <label className="block text-sm text-[#6B6B6B] mt-5 mb-2" htmlFor="participation">{t('如果需要区分行动者')}</label>
-          <select id="participation" disabled={isReadOnly} value={participation || ''} onChange={(event) => setParticipation((event.target.value || undefined) as Participation | undefined)} className="w-full px-4 py-3 rounded-xl bg-white border border-[#D9D4CC] text-sm">
+          <select id="participation" disabled={isReadOnly} value={participation || ''} onChange={(event) => setParticipation((event.target.value || undefined) as Participation | undefined)} className="w-full px-4 py-3 rounded-xl bg-card text-card-foreground border border-[#777777] dark:border-[#AAAAAA] text-sm">
             <option value="">{t('暂不区分')}</option><option value="self">{t('主要由我')}</option><option value="other">{t('主要由对方')}</option><option value="together">{t('一起')}</option><option value="varies">{t('视情况而定')}</option>
           </select>
         </div>
 
         {/* Note Input */}
         <div className="mb-6">
-          <p className="text-sm text-[#6B6B6B] mb-2">{t('备注（可选）')}</p>
+          <label htmlFor="note" className="block text-sm text-[#6B6B6B] mb-2">{t('备注（可选）')}</label>
           <textarea
+            id="note"
             value={note}
             disabled={isReadOnly}
             onChange={(e) => setNote(e.target.value)}
             placeholder={t('记录你的想法、偏好或需要讨论的内容...')}
-            className="w-full h-24 px-4 py-3 bg-white rounded-xl border border-[#D9D4CC] focus:border-[#7A9B76] focus:outline-none transition-colors resize-none text-sm"
+            className="w-full h-24 px-4 py-3 bg-card text-card-foreground placeholder:text-[#686868] dark:placeholder:text-[#C5BEB3] rounded-xl border border-[#777777] dark:border-[#AAAAAA] focus:border-[#7A9B76] focus:outline-primary transition-colors resize-none text-sm"
           />
         </div>
       </main>
@@ -314,7 +313,7 @@ function CardDiscussionContent() {
               className={cn(
                 'flex-1 py-4 rounded-2xl font-medium text-white transition-all',
               Boolean(selectedStatuses.length || participation || note.trim())
-                  ? 'bg-[#7A9B76] hover:bg-[#5A7B56]'
+                  ? 'bg-[#52704E] hover:bg-[#435F40]'
                   : 'bg-[#C5BEB3]'
               )}
             >
@@ -327,9 +326,10 @@ function CardDiscussionContent() {
 }
 
 export default function CardDiscussionPage() {
+  const params = useLocalParams();
   return (
     <Suspense fallback={<LocalizedLoading />}>
-      <CardDiscussionContent />
+      <CardDiscussionContent key={params.toString()} searchParams={params} />
     </Suspense>
   );
 }

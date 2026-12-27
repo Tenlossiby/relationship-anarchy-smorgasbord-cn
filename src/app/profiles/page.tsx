@@ -1,8 +1,9 @@
 'use client';
 
+import { useLocalParams } from '@/hooks/useLocalParams';
+import { detailRoute, localRoute } from '@/lib/privateRoutes';
 import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { Plus, ArrowRight, Download, Trash2, Check } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { BottomNav } from '@/components/BottomNav';
@@ -12,8 +13,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { LocalizedLoading } from '@/components/LocalizedLoading';
 
 function ProfilesContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchParams = useLocalParams();
   const { profiles, selectedProfiles, toggleProfileSelection, deleteProfile } = useApp();
   const { t, perspective, relation } = useLanguage();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
@@ -124,6 +124,8 @@ function ProfilesContent() {
                   >
                     {/* Checkbox */}
                     <button
+                      aria-label={t('对比选中的档案') + ' ' + profile.name}
+                      aria-pressed={isSelected}
                       onClick={() => toggleProfileSelection(profile.id)}
                       className="absolute top-4 left-4 z-10"
                     >
@@ -139,7 +141,7 @@ function ProfilesContent() {
 
                     {/* Content */}
                     <Link
-                      href={`/profiles/${profile.id}`}
+                      href={detailRoute(profile.id)}
                       className="block pl-12 pr-12 py-4"
                     >
                       <div className="flex items-start justify-between">
@@ -182,6 +184,7 @@ function ProfilesContent() {
 
                     {/* Delete Button */}
                     <button
+                      aria-label={t('删除') + ' ' + profile.name}
                       onClick={(e) => {
                         e.preventDefault();
                         setShowDeleteConfirm(profile.id);
@@ -193,12 +196,16 @@ function ProfilesContent() {
 
                     {/* Delete Confirmation */}
                     {showDeleteConfirm === profile.id && (
-                      <div className="absolute inset-0 bg-card/95 flex items-center justify-center gap-2 p-4">
-                        <span className="text-sm text-muted-foreground">{t('确定删除？')}</span>
+                      <div className="absolute inset-0 z-20 bg-card/95 flex items-center justify-center gap-2 p-4">
+                        <span className="text-sm text-muted-foreground">{t('确定删除？已导出的文件不会被删除。')}</span>
                         <button
                           onClick={(e) => {
                             e.preventDefault();
-                            deleteProfile(profile.id);
+                            try {
+                              deleteProfile(profile.id);
+                            } catch {
+                              alert(t('删除未完成，请保留本地数据并检查备份后重试。'));
+                            }
                             setShowDeleteConfirm(null);
                           }}
                           className="px-3 py-1 bg-destructive text-destructive-foreground text-sm rounded-lg"
@@ -223,7 +230,7 @@ function ProfilesContent() {
               <button
                 onClick={() => {
                   const ids = selectedProfiles.join(',');
-                  router.push(`/compare?profiles=${ids}`);
+                  window.location.assign(localRoute('/compare', { profiles: ids }));
                 }}
                 className="w-full mt-6 py-4 bg-primary text-primary-foreground rounded-2xl font-medium hover:bg-primary/90 transition-colors"
               >

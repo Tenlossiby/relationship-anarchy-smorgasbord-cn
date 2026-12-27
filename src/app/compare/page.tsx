@@ -1,7 +1,7 @@
 'use client';
 
+import { useLocalParams } from '@/hooks/useLocalParams';
 import { useMemo, useEffect, useRef, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
@@ -27,7 +27,7 @@ interface CompareItem {
 }
 
 function CompareContent() {
-  const searchParams = useSearchParams();
+  const searchParams = useLocalParams();
   const { profiles } = useApp();
   const { t, tc, perspective } = useLanguage();
   const contentStartRef = useRef<HTMLElement>(null);
@@ -130,7 +130,7 @@ function CompareContent() {
       <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-lg border-b border-border">
         <div className="max-w-2xl mx-auto px-4 py-4">
           <div className="flex items-center gap-4 mb-3">
-            <Link href="/profiles" className="p-1 text-muted-foreground hover:text-foreground">
+            <Link aria-label={t('我的档案')} href="/profiles" className="p-1 text-muted-foreground hover:text-foreground">
               <ArrowLeft className="w-6 h-6" />
             </Link>
             <h1 className="text-lg font-bold text-foreground">{t('档案对比')}</h1>
@@ -160,6 +160,7 @@ function CompareContent() {
             return (
               <button
                 key={category.id}
+                aria-pressed={activeCategory === category.id}
                 onClick={() => switchCategory(category.id)}
                 className={cn(
                   'flex items-center gap-1 px-3 py-1.5 rounded-full text-sm whitespace-nowrap transition-colors',

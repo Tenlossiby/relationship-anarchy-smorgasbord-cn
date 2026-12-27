@@ -7,7 +7,7 @@
 
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { localRoute } from '@/lib/privateRoutes';
 import { Shuffle, Sparkles, ArrowRight } from 'lucide-react';
 import { CATEGORIES, getTotalCards } from '@/data/categories';
 import { BottomNav } from '@/components/BottomNav';
@@ -17,7 +17,6 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useSessionState } from '@/hooks/useSessionState';
 
 export default function HomePage() {
-  const router = useRouter();
   const { profiles } = useApp();
   const { t, tc } = useLanguage();
   const [selectedCategories, setSelectedCategories] = useSessionState<string[]>('ra_explore_selected_categories', []);
@@ -43,10 +42,10 @@ export default function HomePage() {
     }
     // 如果没有档案，先创建
     if (profiles.length === 0) {
-      router.push('/profiles/new?categories=' + selectedCategories.join(','));
+      window.location.assign(localRoute('/profiles/new', { categories: selectedCategories.join(',') }));
     } else {
       // 选择档案进行探索
-      router.push('/profiles/select?categories=' + selectedCategories.join(','));
+      window.location.assign(localRoute('/profiles/select', { categories: selectedCategories.join(',') }));
     }
   };
 
@@ -98,6 +97,7 @@ export default function HomePage() {
             return (
               <button
                 key={category.id}
+                aria-pressed={isSelected}
                 onClick={() => toggleCategory(category.id)}
                 className={cn(
                   'relative flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all duration-200 card-hover',

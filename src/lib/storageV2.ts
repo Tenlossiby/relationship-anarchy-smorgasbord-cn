@@ -11,7 +11,7 @@ export const MIGRATION_MARKER_KEY = 'ra_profiles_v2_migration';
 export const RECOVERY_KEY = 'ra_profiles_v2_recovery';
 function ensureLegacyMigration(): void {
   if (typeof window === 'undefined' || window.localStorage.getItem(MIGRATION_MARKER_KEY)) return;
-  const legacyRaw = window.localStorage.getItem(LEGACY_PROFILES_KEY);
+  let legacyRaw = window.localStorage.getItem(LEGACY_PROFILES_KEY);
   if (!legacyRaw) return;
   const existingRaw = window.localStorage.getItem(PROFILES_KEY);
   const now = new Date().toISOString();
@@ -26,18 +26,32 @@ function ensureLegacyMigration(): void {
       existing = decoded;
     }
     const migrated: ProfileV2[] = [];
+    let assignedIds = false;
     const failures: Array<{ index: number; error: string; raw: unknown }> = [];
     parsed.forEach((value, index) => {
       try {
         const profile = migrateStored(value);
         if (!profile) throw new Error('无法识别或验证旧档案。');
         const sourceId = value && typeof value === 'object' && typeof (value as { id?: unknown }).id === 'string' ? (value as { id: string }).id : undefined;
-        if (sourceId) profile.id = sourceId;
+        if (sourceId) {
+          profile.id = sourceId;
+        } else {
+          // Link anonymous V1 rows to their migrated copy for deletion and retry.
+          if (Array.isArray(value)) throw new Error('旧档案格式错误');
+          value.id = profile.id;
+          if (profile.provenance.kind === 'fork') profile.provenance.sourceProfileId = profile.id;
+          assignedIds = true;
+        }
         migrated.push(profile);
       } catch (error) {
         failures.push({ index, error: error instanceof Error ? error.message : '未知迁移错误', raw: value });
       }
     });
+    if (assignedIds) {
+      legacyRaw = JSON.stringify(parsed);
+      window.localStorage.setItem(LEGACY_PROFILES_KEY, legacyRaw);
+      window.localStorage.setItem(LEGACY_BACKUP_KEY, legacyRaw);
+    }
     const existingProfiles: ProfileV2[] = [];
     existing.forEach((value, index) => {
       const profile = migrateStored(value);
@@ -65,16 +79,87 @@ function ensureLegacyMigration(): void {
     window.localStorage.setItem(MIGRATION_MARKER_KEY, JSON.stringify({ status: 'failed', failedAt: now }));
   }
 }
-function readRaw(): unknown[] { if (typeof window === 'undefined') return []; try { ensureLegacyMigration(); const raw = window.localStorage.getItem(PROFILES_KEY); return raw ? JSON.parse(raw) : []; } catch { return []; } }
+function readRaw(): unknown[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    ensureLegacyMigration();
+    const raw = window.localStorage.getItem(PROFILES_KEY);
+    const rows = raw ? JSON.parse(raw) : [];
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+}
 function legacyStatuses(answer: CardAnswerV2): StatusLabel[] { return getAnswerStatuses(answer); }
 function withLegacyView(value: ProfileV2): Profile { const profile = value as Profile; Object.defineProperties(profile, { name: { value: value.title, enumerable: false }, fromName: { value: value.direction.author.displayName, enumerable: false }, toName: { value: value.direction.subject.displayName, enumerable: false }, relationLabel: { value: value.relationLabels.join('、'), enumerable: false }, isImported: { value: value.provenance.kind === 'imported', enumerable: false }, importedFrom: { value: value.provenance.kind === 'imported' ? value.provenance.sourceProfileId : undefined, enumerable: false }, progress: { value: Object.values(value.answers).map(category => ({ categoryId: category.categoryId, answers: Object.values(category.answers).map(answer => ({ cardId: answer.cardId, statuses: legacyStatuses(answer), note: answer.note })) })), enumerable: false } }); return profile; }
 function migrateStored(value: unknown): ProfileV2 | null { try { if (value && typeof value === 'object' && (value as { schemaVersion?: number }).schemaVersion === 2) return validateProfile(value); if (value && typeof value === 'object') return validateProfile(migrateV1Profile(value as never)); } catch { /* retain raw data for recovery */ } return null; }
 export const getProfiles = (): Profile[] => readRaw().map(migrateStored).filter((profile): profile is ProfileV2 => Boolean(profile)).map(withLegacyView);
-export const saveProfiles = (profiles: Profile[]): void => { if (typeof window === 'undefined') return; ensureLegacyMigration(); const previous = window.localStorage.getItem(PROFILES_KEY); if (previous) window.localStorage.setItem(BACKUP_KEY, previous); window.localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles)); };
+export function saveProfiles(profiles: Profile[]): void {
+  if (typeof window === 'undefined') return;
+  ensureLegacyMigration();
+  const previous = window.localStorage.getItem(PROFILES_KEY);
+  if (previous !== null) {
+    const rows = JSON.parse(previous);
+    if (!Array.isArray(rows) || !rows.every(migrateStored)) {
+      throw new Error('无法验证现有档案，已停止覆盖。');
+    }
+    window.localStorage.setItem(BACKUP_KEY, previous);
+  }
+  window.localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+}
 export const restoreBackup = (): Profile[] => { if (typeof window === 'undefined') return []; try { const raw = window.localStorage.getItem(BACKUP_KEY); return raw ? JSON.parse(raw).map(migrateStored).filter(Boolean) : []; } catch { return []; } };
 export const addProfile = (profile: Profile): void => saveProfiles([...getProfiles(), profile]);
 export const updateProfile = (profile: Profile): void => { if (!profile.permissions.editable) return; const profiles = getProfiles(); const index = profiles.findIndex(item => item.id === profile.id); if (index < 0) return; profiles[index] = { ...profile, updatedAt: new Date().toISOString() }; saveProfiles(profiles); };
-export const deleteProfile = (id: string): void => saveProfiles(getProfiles().filter(profile => profile.id !== id));
+
+function storedId(row: unknown) {
+  return row && typeof row === 'object' && 'id' in row ? row.id : undefined;
+}
+
+function withoutProfile(raw: string, id: string): string {
+  const rows: unknown = JSON.parse(raw);
+  if (!Array.isArray(rows)) throw new Error('无法识别档案列表');
+  const remaining = rows.filter(row => storedId(row) !== id);
+  if (rows.length - remaining.length > 1) throw new Error('档案标识重复');
+  return remaining.length === rows.length ? raw : JSON.stringify(remaining);
+}
+
+function cleanRecovery(raw: string, id: string) {
+  const recovery = JSON.parse(raw);
+  if (typeof recovery.raw !== 'string') throw new Error('无法识别恢复数据');
+  recovery.raw = withoutProfile(recovery.raw, id);
+  if (recovery.existingRaw != null) recovery.existingRaw = withoutProfile(recovery.existingRaw, id);
+  if (recovery.failures) {
+    recovery.failures = recovery.failures.filter((failure: { raw: unknown }) => storedId(failure.raw) !== id);
+  }
+  return JSON.stringify(recovery);
+}
+
+export function deleteProfile(id: string): void {
+  if (typeof window === 'undefined' || !id) return;
+  ensureLegacyMigration();
+  const storage = window.localStorage;
+  // Prepare every edit first. Commit the primary list last so a failed cleanup
+  // leaves the target available for retry. Never rotate deleted data into backup.
+  const edits = new Map<string, string>();
+  const target = getProfile(id);
+  if (target?.provenance.kind === 'fork' && target.provenance.sourceProfileId === 'legacy-v1') {
+    // Older builds assigned no stable ID to the V1 source. Do not guess by name.
+    for (const key of [LEGACY_PROFILES_KEY, LEGACY_BACKUP_KEY]) {
+      const rows = JSON.parse(storage.getItem(key) ?? '[]');
+      if (rows.some((row: unknown) => !storedId(row) && migrateStored(row))) {
+        throw new Error('无法确定旧档案对应关系');
+      }
+    }
+  }
+  for (const key of [BACKUP_KEY, LEGACY_BACKUP_KEY, LEGACY_PROFILES_KEY, RECOVERY_KEY, PROFILES_KEY]) {
+    const raw = storage.getItem(key);
+    if (raw === null) continue;
+    const next = key === RECOVERY_KEY ? cleanRecovery(raw, id) : withoutProfile(raw, id);
+    if (next !== raw) edits.set(key, next);
+  }
+  for (const [key, next] of edits) storage.setItem(key, next);
+}
+
 export const getProfile = (id: string): Profile | undefined => getProfiles().find(profile => profile.id === id);
 export const createProfile = (title: string, fromName: string, toName: string, relationLabel: string): Profile => withLegacyView(createDomainProfile(title, fromName, toName, relationLabel ? [relationLabel] : []));
 export function getCategoryProgress(profile: Profile, categoryId: string) { return profile.answers[categoryId]; }

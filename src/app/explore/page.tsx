@@ -1,7 +1,8 @@
 'use client';
 
+import { useLocalParams } from '@/hooks/useLocalParams';
+import { detailRoute, exploreRoute } from '@/lib/privateRoutes';
 import { Suspense } from 'react';
-import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Shuffle } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
@@ -12,13 +13,11 @@ import { useLanguage } from '@/context/LanguageContext';
 import { LocalizedLoading } from '@/components/LocalizedLoading';
 
 function ExploreCategorySelectContent() {
-  const router = useRouter();
-  const params = useParams();
-  const searchParams = useSearchParams();
+  const searchParams = useLocalParams();
   const { profiles } = useApp();
   const { t, tc } = useLanguage();
 
-  const profileId = params.profileId as string;
+  const profileId = searchParams.get('id') || '';
   const preSelectedCategories = searchParams.get('categories')?.split(',').filter(Boolean) || [];
 
   const profile = profiles.find(p => p.id === profileId);
@@ -38,13 +37,13 @@ function ExploreCategorySelectContent() {
     const selected = shuffled.slice(0, 3);
     const ids = selected.map(c => c.id).join(',');
 
-    router.push(`/explore/${profileId}/${selected[0].id}?categories=${ids}`);
+    window.location.assign(exploreRoute(profileId, selected[0].id, ids));
   };
 
   const handleStartExplore = () => {
     const selected = preSelectedCategories.length ? preSelectedCategories : [CATEGORIES.find(category => getCategoryProgress(category.id) < category.cards.length)?.id || CATEGORIES[0].id];
     const selectedIds = selected.join(',');
-    router.push(`/explore/${profileId}/${selected[0]}?categories=${selectedIds}`);
+    window.location.assign(exploreRoute(profileId, selected[0], selectedIds));
   };
 
   if (!profile) {
@@ -61,7 +60,7 @@ function ExploreCategorySelectContent() {
       <header className="sticky top-0 z-40 bg-[#F5F1EB]/90 backdrop-blur-lg border-b border-[#D9D4CC]">
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link
-            href={`/profiles/${profileId}`}
+            aria-label={t('档案详情')} href={detailRoute(profileId)}
             className="p-1 text-[#6B6B6B] hover:text-[#4A4A4A]"
           >
             <ArrowLeft className="w-6 h-6" />
@@ -108,7 +107,7 @@ function ExploreCategorySelectContent() {
             return (
               <Link
                 key={category.id}
-                href={`/explore/${profileId}/${category.id}`}
+                href={exploreRoute(profileId, category.id)}
                 className={cn(
                   'bg-white rounded-2xl p-4 border-2 transition-all hover:shadow-md',
                   isCompleted
